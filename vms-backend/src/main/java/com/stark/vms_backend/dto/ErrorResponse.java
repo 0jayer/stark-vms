@@ -1,6 +1,7 @@
 package com.stark.vms_backend.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.springframework.http.HttpStatus;
 
 import java.time.Instant;
 import java.util.Map;
@@ -27,6 +28,20 @@ public class ErrorResponse {
         this.error = error;
         this.message = message;
         this.fieldErrors = fieldErrors;
+    }
+
+    public static ErrorResponse of(HttpStatus status, String message) {
+        return of(status, message, null);
+    }
+
+    public static ErrorResponse of(HttpStatus status, String message, Map<String, String> fieldErrors) {
+        return new ErrorResponse(
+                Instant.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                fieldErrors
+        );
     }
 
     public Instant getTimestamp() {

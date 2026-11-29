@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.time.Instant;
 
 /**
  * SRP: sole responsibility is writing the JSON 401 Unauthorized response
@@ -32,10 +31,8 @@ public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
                          AuthenticationException authException) throws IOException {
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), new ErrorResponse(
-                Instant.now(),
-                HttpStatus.UNAUTHORIZED.value(),
-                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+        objectMapper.writeValue(response.getOutputStream(), ErrorResponse.of(
+                HttpStatus.UNAUTHORIZED,
                 "Authentication is required or the token is invalid"
         ));
     }

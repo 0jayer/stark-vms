@@ -1,9 +1,10 @@
 package com.stark.vms_backend.exception;
 
-public class DuplicateVehicleNumberException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class DuplicateVehicleNumberException extends ApiException {
 
     public DuplicateVehicleNumberException(String vehicleNumber) {
-        super("Vehicle with number '" + vehicleNumber + "' already exists");
+        super(HttpStatus.CONFLICT, "Vehicle with number '" + vehicleNumber + "' already exists");
     }
 }
-

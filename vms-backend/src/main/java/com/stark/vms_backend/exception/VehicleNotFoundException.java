@@ -1,9 +1,10 @@
 package com.stark.vms_backend.exception;
 
-public class VehicleNotFoundException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class VehicleNotFoundException extends ApiException {
 
     public VehicleNotFoundException(Long id) {
-        super("Vehicle with ID " + id + " not found");
+        super(HttpStatus.NOT_FOUND, "Vehicle with ID " + id + " not found");
     }
 }
-
