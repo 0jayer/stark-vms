@@ -50,13 +50,13 @@ class DefaultVehicleMapperTest {
 
         VehicleResponse response = mapper.toResponse(entity);
 
-        assertEquals(42L, response.getId());
-        assertEquals("ABC-123", response.getVehicleNumber());
-        assertEquals("Acme", response.getCompany());
-        assertEquals("Truck", response.getType());
-        assertEquals("Ford", response.getBrand());
-        assertEquals("F-150", response.getModel());
-        assertEquals(VehicleStatus.INACTIVE, response.getStatus());
+        assertEquals(42L, response.id());
+        assertEquals("ABC-123", response.vehicleNumber());
+        assertEquals("Acme", response.company());
+        assertEquals("Truck", response.type());
+        assertEquals("Ford", response.brand());
+        assertEquals("F-150", response.model());
+        assertEquals(VehicleStatus.INACTIVE, response.status());
     }
 }
 

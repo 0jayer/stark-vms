@@ -51,10 +51,10 @@ class VehicleServiceImplTest {
         VehicleResponse response = vehicleService.create(request);
 
         assertNotNull(response);
-        assertEquals(1L, response.getId());
-        assertEquals("ABC-123", response.getVehicleNumber());
-        assertEquals("Acme", response.getCompany());
-        assertEquals(VehicleStatus.ACTIVE, response.getStatus());
+        assertEquals(1L, response.id());
+        assertEquals("ABC-123", response.vehicleNumber());
+        assertEquals("Acme", response.company());
+        assertEquals(VehicleStatus.ACTIVE, response.status());
 
         ArgumentCaptor<Vehicle> captor = ArgumentCaptor.forClass(Vehicle.class);
         verify(vehicleRepository).save(captor.capture());
@@ -106,10 +106,10 @@ class VehicleServiceImplTest {
         VehicleResponse response = vehicleService.update(vehicleId, updateRequest);
 
         assertNotNull(response);
-        assertEquals("ABC-123", response.getVehicleNumber());
-        assertEquals("Acme Updated", response.getCompany());
-        assertEquals("F-250", response.getModel());
-        assertEquals(VehicleStatus.MAINTENANCE, response.getStatus());
+        assertEquals("ABC-123", response.vehicleNumber());
+        assertEquals("Acme Updated", response.company());
+        assertEquals("F-250", response.model());
+        assertEquals(VehicleStatus.MAINTENANCE, response.status());
         verify(vehicleRepository).save(existingVehicle);
     }
 
@@ -121,8 +121,8 @@ class VehicleServiceImplTest {
         VehicleResponse response = vehicleService.getById(1L);
 
         assertNotNull(response);
-        assertEquals(1L, response.getId());
-        assertEquals("ABC-123", response.getVehicleNumber());
+        assertEquals(1L, response.id());
+        assertEquals("ABC-123", response.vehicleNumber());
     }
 
     @Test
@@ -143,8 +143,8 @@ class VehicleServiceImplTest {
         List<VehicleResponse> responses = vehicleService.list();
 
         assertEquals(2, responses.size());
-        assertEquals("ABC-123", responses.get(0).getVehicleNumber());
-        assertEquals("XYZ-999", responses.get(1).getVehicleNumber());
+        assertEquals("ABC-123", responses.get(0).vehicleNumber());
+        assertEquals("XYZ-999", responses.get(1).vehicleNumber());
     }
 
     @Test
