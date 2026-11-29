@@ -1,8 +1,8 @@
 package com.stark.vms_backend.controller;
 
+import com.stark.vms_backend.service.HealthService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,26 +13,16 @@ import java.util.Map;
 @RequestMapping("/api")
 public class HealthController {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final HealthService healthService;
 
-    public HealthController(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public HealthController(HealthService healthService) {
+        this.healthService = healthService;
     }
 
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
-        try {
-            jdbcTemplate.queryForObject("SELECT 1", Integer.class);
-            return ResponseEntity.ok(Map.of(
-                    "status", "UP",
-                    "database", "UP"
-            ));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
-                    "status", "DOWN",
-                    "database", "DOWN"
-            ));
-        }
+        HealthService.HealthReport report = healthService.check();
+        HttpStatus status = report.healthy() ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
+        return ResponseEntity.status(status).body(report.details());
     }
 }
-
