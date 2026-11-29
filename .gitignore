@@ -1,28 +1,74 @@
-# Maven / Java
+# =========================
+# Secrets / Local Config
+# =========================
+.env
+.env.*
+**/application-local.properties
+**/application-local.yml
+
+# =========================
+# AI Agent / Local Tooling
+# =========================
+.agents/
+skills_config.json
+
+# =========================
+# Java / Maven / Spring Boot
+# =========================
 target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+.mvn/wrapper/maven-wrapper.jar
 *.jar
 *.war
 *.ear
 *.class
 *.log
+HELP.md
 
+# =========================
+# Flutter / Dart / Pub
+# =========================
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+**/build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+**/coverage/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+app.*.symbols
+app.*.map.json
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+.widget_preview/
+migrate_working_dir/
+
+# =========================
 # IDEs & Editors
+# =========================
 .idea/
 *.iml
+*.ipr
+*.iws
 .vscode/
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
 *.swp
 *.swo
 *~
 
-# Node / Frontend
-node_modules/
-dist/
-build/
-.env
-.env.local
-.env.*.local
-
+# =========================
 # OS
+# =========================
 .DS_Store
 Thumbs.db
-

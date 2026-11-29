@@ -11,17 +11,37 @@ class ApiClient {
   final String baseUrl;
   final http.Client _httpClient;
   final Duration timeout;
+  final TokenProvider _tokenProvider;
 
   ApiClient({
+    AppConfig? config,
     String? baseUrl,
     http.Client? httpClient,
     Duration? timeout,
-  })  : baseUrl = (baseUrl ?? AppConfig.apiBaseUrl).replaceAll(RegExp(r'/+$'), ''),
-        _httpClient = httpClient ?? http.Client(),
-        timeout = timeout ?? const Duration(seconds: 10);
+    TokenProvider? tokenProvider,
+  }) : this._resolved(
+         config: config ?? AppConfig.fromEnvironment(),
+         baseUrl: baseUrl,
+         httpClient: httpClient,
+         timeout: timeout,
+         tokenProvider: tokenProvider,
+       );
+
+  ApiClient._resolved({
+    required AppConfig config,
+    String? baseUrl,
+    http.Client? httpClient,
+    Duration? timeout,
+    TokenProvider? tokenProvider,
+  }) : baseUrl = baseUrl != null
+           ? AppConfig.normalizeBaseUrl(baseUrl)
+           : config.apiBaseUrl,
+       _httpClient = httpClient ?? http.Client(),
+       timeout = timeout ?? config.requestTimeout,
+       _tokenProvider = tokenProvider ?? AuthSession.instance;
 
   Map<String, String> get _headers {
-    final token = AuthSession.instance.token;
+    final token = _tokenProvider.token;
     return {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
@@ -79,7 +99,7 @@ class ApiClient {
     // Expired or invalid token on a protected call: drop the session so the
     // router sends the user back to the login screen.
     if (statusCode == 401 && !path.startsWith('/api/auth/')) {
-      AuthSession.instance.clear();
+      _tokenProvider.clear();
     }
 
     if (decoded is Map<String, dynamic>) {
