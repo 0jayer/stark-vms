@@ -65,24 +65,22 @@ GoRouter createRouter(AppDependencies dependencies) {
             builder: (context, state) => VehicleListScreen(
               viewModel: dependencies.createVehicleListViewModel(),
             ),
-            routes: [
-              GoRoute(
-                path: 'new',
-                builder: (context, state) => VehicleFormScreen(
-                  viewModel: dependencies.createVehicleFormViewModel(),
-                ),
-              ),
-              GoRoute(
-                path: 'edit/:id',
-                builder: (context, state) {
-                  final id = state.pathParameters['id'];
-                  return VehicleFormScreen(
-                    vehicleId: id,
-                    viewModel: dependencies.createVehicleFormViewModel(),
-                  );
-                },
-              ),
-            ],
+          ),
+          GoRoute(
+            path: '/vehicles/new',
+            builder: (context, state) => VehicleFormScreen(
+              viewModel: dependencies.createVehicleFormViewModel(),
+            ),
+          ),
+          GoRoute(
+            path: '/vehicles/edit/:id',
+            builder: (context, state) {
+              final id = state.pathParameters['id'];
+              return VehicleFormScreen(
+                vehicleId: id,
+                viewModel: dependencies.createVehicleFormViewModel(),
+              );
+            },
           ),
         ],
       ),
