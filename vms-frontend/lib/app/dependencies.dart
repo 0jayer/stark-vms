@@ -1,4 +1,5 @@
 import '../data/repositories/account_repository.dart';
+import '../data/repositories/dashboard_repository.dart';
 import '../data/repositories/driver_repository.dart';
 import '../data/repositories/maintenance_repository.dart';
 import '../data/repositories/vehicle_document_repository.dart';
@@ -31,6 +32,7 @@ class AppDependencies {
     MaintenanceRepository? maintenanceRepository,
     VehicleDocumentRepository? vehicleDocumentRepository,
     AccountRepository? accountRepository,
+    DashboardRepository? dashboardRepository,
   }) : config = config ?? AppConfig.fromEnvironment(),
        authSession = authSession ?? AuthSession() {
     this.apiClient =
@@ -50,6 +52,8 @@ class AppDependencies {
         VehicleDocumentRepository(apiClient: this.apiClient);
     this.accountRepository =
         accountRepository ?? AccountRepository(apiClient: this.apiClient);
+    this.dashboardRepository =
+        dashboardRepository ?? DashboardRepository(apiClient: this.apiClient);
   }
 
   final AppConfig config;
@@ -61,6 +65,7 @@ class AppDependencies {
   late final MaintenanceRepository maintenanceRepository;
   late final VehicleDocumentRepository vehicleDocumentRepository;
   late final AccountRepository accountRepository;
+  late final DashboardRepository dashboardRepository;
 
   LoginViewModel createLoginViewModel() =>
       LoginViewModel(authService: authService);
@@ -71,8 +76,10 @@ class AppDependencies {
   ForgotPasswordViewModel createForgotPasswordViewModel() =>
       ForgotPasswordViewModel(authService: authService);
 
-  DashboardViewModel createDashboardViewModel() =>
-      DashboardViewModel(vehicleRepository: vehicleRepository);
+  DashboardViewModel createDashboardViewModel() => DashboardViewModel(
+    vehicleRepository: vehicleRepository,
+    dashboardRepository: dashboardRepository,
+  );
 
   VehicleListViewModel createVehicleListViewModel() => VehicleListViewModel(
     vehicleRepository: vehicleRepository,

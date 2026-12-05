@@ -1,6 +1,7 @@
 package com.stark.vms_backend.repository;
 
 import com.stark.vms_backend.entity.Vehicle;
+import com.stark.vms_backend.entity.VehicleStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
@@ -16,5 +17,7 @@ public interface VehicleRepository
     boolean existsByVehicleNumberAndIdNot(String vehicleNumber, Long id);
 
     List<Vehicle> findByDriverId(Long driverId);
+
+    long countByStatus(VehicleStatus status);
 }
 
