@@ -189,6 +189,7 @@ authorization rules**. All crypto and error-response concerns are delegated to
 | `GET /api/health` | ❌ Public | Health check |
 | `OPTIONS /**` | ❌ Public | CORS preflight |
 | `/api/vehicles/**` | ✅ JWT Bearer | All vehicle CRUD |
+| `/api/account/**` | ✅ JWT Bearer | Current user account info |
 | Any other | ❌ Denied | `denyAll()` |
 
 ### Security settings

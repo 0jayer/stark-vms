@@ -1,7 +1,9 @@
+import '../data/repositories/account_repository.dart';
 import '../data/repositories/vehicle_repository.dart';
 import '../data/services/api_client.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/auth_session.dart';
+import '../ui/features/account/view_models/account_view_model.dart';
 import '../ui/features/auth/view_models/forgot_password_view_model.dart';
 import '../ui/features/auth/view_models/login_view_model.dart';
 import '../ui/features/auth/view_models/signup_view_model.dart';
@@ -19,6 +21,7 @@ class AppDependencies {
     ApiClient? apiClient,
     AuthService? authService,
     VehicleRepository? vehicleRepository,
+    AccountRepository? accountRepository,
   }) : config = config ?? AppConfig.fromEnvironment(),
        authSession = authSession ?? AuthSession() {
     this.apiClient =
@@ -29,6 +32,8 @@ class AppDependencies {
         AuthService(client: this.apiClient, session: this.authSession);
     this.vehicleRepository =
         vehicleRepository ?? VehicleRepository(apiClient: this.apiClient);
+    this.accountRepository =
+        accountRepository ?? AccountRepository(apiClient: this.apiClient);
   }
 
   final AppConfig config;
@@ -36,6 +41,7 @@ class AppDependencies {
   late final ApiClient apiClient;
   late final AuthService authService;
   late final VehicleRepository vehicleRepository;
+  late final AccountRepository accountRepository;
 
   LoginViewModel createLoginViewModel() =>
       LoginViewModel(authService: authService);
@@ -54,5 +60,8 @@ class AppDependencies {
 
   VehicleFormViewModel createVehicleFormViewModel() =>
       VehicleFormViewModel(vehicleRepository: vehicleRepository);
+
+  AccountViewModel createAccountViewModel() =>
+      AccountViewModel(accountRepository: accountRepository);
 }
 

@@ -15,6 +15,8 @@ class Sidebar extends StatelessWidget {
     int selectedIndex = 0;
     if (currentPath.startsWith('/vehicles')) {
       selectedIndex = 1;
+    } else if (currentPath.startsWith('/account')) {
+      selectedIndex = 2;
     } else if (currentPath.startsWith('/dashboard')) {
       selectedIndex = 0;
     }
@@ -37,6 +39,9 @@ class Sidebar extends StatelessWidget {
                 break;
               case 1:
                 context.go('/vehicles');
+                break;
+              case 2:
+                context.go('/account');
                 break;
             }
           },
@@ -126,6 +131,11 @@ class Sidebar extends StatelessWidget {
               icon: Icon(Icons.directions_car_outlined),
               selectedIcon: Icon(Icons.directions_car, color: Colors.white),
               label: Text('Vehicles'),
+            ),
+            NavigationRailDestination(
+              icon: Icon(Icons.account_circle_outlined),
+              selectedIcon: Icon(Icons.account_circle, color: Colors.white),
+              label: Text('Account'),
             ),
           ],
         ),

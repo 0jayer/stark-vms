@@ -17,6 +17,7 @@ for the authorization route table.
 
 ```
 controller/
+├── AccountController.java   — GET  /api/account            (JWT-protected)
 ├── AuthController.java      — POST /api/auth/{login,signup,forgot-password,reset-password}
 ├── VehicleController.java   — Full CRUD on /api/vehicles/**  (JWT-protected)
 ├── HealthController.java    — GET  /api/health               (public)
@@ -284,4 +285,5 @@ Delegates to `HealthService.check()` and returns `ResponseEntity<Map<String, Str
 | `GET` | `/api/vehicles/{id}` | ✅ JWT | Get vehicle by ID |
 | `PUT` | `/api/vehicles/{id}` | ✅ JWT | Update vehicle |
 | `DELETE` | `/api/vehicles/{id}` | ✅ JWT | Delete vehicle |
+| `GET` | `/api/account` | ✅ JWT | Get current authenticated user info |
 

@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../ui/features/account/views/account_screen.dart';
 import '../ui/features/dashboard/views/dashboard_screen.dart';
 import '../ui/features/auth/views/forgot_password_screen.dart';
 import '../ui/features/auth/views/login_screen.dart';
@@ -81,6 +82,13 @@ GoRouter createRouter(AppDependencies dependencies) {
                 viewModel: dependencies.createVehicleFormViewModel(),
               );
             },
+          ),
+          GoRoute(
+            path: '/account',
+            builder: (context, state) => AccountScreen(
+              viewModel: dependencies.createAccountViewModel(),
+              onLogout: dependencies.authService.logout,
+            ),
           ),
         ],
       ),
