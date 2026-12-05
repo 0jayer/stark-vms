@@ -15,4 +15,15 @@ class AccountRepository {
     }
     return UserAccount.fromJson(data);
   }
+
+  /// Changes the signed-in user's password via `PUT /api/account/password`.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _apiClient.put('/api/account/password', {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
+  }
 }

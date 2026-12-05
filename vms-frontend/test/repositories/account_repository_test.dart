@@ -7,11 +7,19 @@ class _FakeApiClient extends ApiClient {
 
   dynamic getResponse;
   String? lastPath;
+  Map<String, dynamic>? lastBody;
 
   @override
   Future<dynamic> get(String path) async {
     lastPath = path;
     return getResponse;
+  }
+
+  @override
+  Future<dynamic> put(String path, Map<String, dynamic> body) async {
+    lastPath = path;
+    lastBody = body;
+    return null;
   }
 }
 
@@ -34,6 +42,22 @@ void main() {
     final repo = AccountRepository(apiClient: client);
 
     await expectLater(repo.getAccount(), throwsA(isA<FormatException>()));
+  });
+
+  test('AccountRepository changePassword sends PUT to /api/account/password', () async {
+    final client = _FakeApiClient();
+    final repo = AccountRepository(apiClient: client);
+
+    await repo.changePassword(
+      currentPassword: 'oldPassword',
+      newPassword: 'newPassword1',
+    );
+
+    expect(client.lastPath, '/api/account/password');
+    expect(client.lastBody, {
+      'currentPassword': 'oldPassword',
+      'newPassword': 'newPassword1',
+    });
   });
 }
 

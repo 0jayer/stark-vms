@@ -5,7 +5,7 @@ import '../../../../data/models/user_account.dart';
 import '../../../core/widgets/page_header.dart';
 import '../view_models/account_view_model.dart';
 
-/// Screen displaying the signed-in user's profile and session controls.
+/// Screen displaying the signed-in user's profile and password change form.
 class AccountScreen extends StatefulWidget {
   const AccountScreen({
     super.key,
@@ -21,6 +21,14 @@ class AccountScreen extends StatefulWidget {
 }
 
 class _AccountScreenState extends State<AccountScreen> {
+  final _passwordFormKey = GlobalKey<FormState>();
+  final _currentPasswordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _obscureCurrent = true;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
+
   AccountViewModel get _viewModel => widget.viewModel;
 
   @override
@@ -31,7 +39,40 @@ class _AccountScreenState extends State<AccountScreen> {
     });
   }
 
-  Widget _buildBody(bool isLoading, String? error, UserAccount? account) {
+  @override
+  void dispose() {
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleChangePassword() async {
+    _viewModel.clearPasswordErrors();
+    if (!_passwordFormKey.currentState!.validate()) return;
+
+    final ok = await _viewModel.changePassword(
+      currentPassword: _currentPasswordController.text,
+      newPassword: _newPasswordController.text,
+    );
+    if (!mounted) return;
+
+    if (ok) {
+      _currentPasswordController.clear();
+      _newPasswordController.clear();
+      _confirmPasswordController.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password updated successfully.'),
+          backgroundColor: AppTheme.successGreen,
+        ),
+      );
+    } else if (_viewModel.passwordServerErrors.isNotEmpty) {
+      _passwordFormKey.currentState!.validate();
+    }
+  }
+
+  Widget _buildProfileBody(bool isLoading, String? error, UserAccount? account) {
     if (isLoading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 64),
@@ -140,12 +181,6 @@ class _AccountScreenState extends State<AccountScreen> {
             label: 'Email Address',
             value: emailText,
           ),
-          const SizedBox(height: 14),
-          _InfoRow(
-            icon: Icons.badge_outlined,
-            label: 'Account ID',
-            value: '#${account.id}',
-          ),
           const SizedBox(height: 28),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
@@ -157,6 +192,176 @@ class _AccountScreenState extends State<AccountScreen> {
             label: const Text('Sign Out'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildChangePasswordCard() {
+    final isSubmitting = _viewModel.isChangingPassword;
+    final error = _viewModel.passwordError;
+    final serverErrors = _viewModel.passwordServerErrors;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Form(
+          key: _passwordFormKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Change Password',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.deepBlue,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Update your password by confirming your current password.',
+                style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+              ),
+              const SizedBox(height: 20),
+              if (error != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.errorRed.withValues(alpha: 0.08),
+                    border: Border.all(
+                      color: AppTheme.errorRed.withValues(alpha: 0.4),
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 20,
+                        color: AppTheme.errorRed,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          error,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.errorRed,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              TextFormField(
+                controller: _currentPasswordController,
+                enabled: !isSubmitting,
+                obscureText: _obscureCurrent,
+                decoration: InputDecoration(
+                  labelText: 'Current Password',
+                  prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureCurrent
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                      color: AppTheme.textMuted,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscureCurrent = !_obscureCurrent),
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your current password';
+                  }
+                  return serverErrors['currentPassword'];
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _newPasswordController,
+                enabled: !isSubmitting,
+                obscureText: _obscureNew,
+                decoration: InputDecoration(
+                  labelText: 'New Password',
+                  prefixIcon: const Icon(Icons.lock_reset_outlined, size: 20),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureNew
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                      color: AppTheme.textMuted,
+                    ),
+                    onPressed: () => setState(() => _obscureNew = !_obscureNew),
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter a new password';
+                  }
+                  if (value.length < 6) {
+                    return 'New password must be at least 6 characters';
+                  }
+                  return serverErrors['newPassword'];
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _confirmPasswordController,
+                enabled: !isSubmitting,
+                obscureText: _obscureConfirm,
+                onFieldSubmitted: (_) =>
+                    isSubmitting ? null : _handleChangePassword(),
+                decoration: InputDecoration(
+                  labelText: 'Confirm New Password',
+                  prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirm
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                      color: AppTheme.textMuted,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscureConfirm = !_obscureConfirm),
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please confirm your new password';
+                  }
+                  if (value != _newPasswordController.text) {
+                    return 'Passwords do not match';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 24),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: isSubmitting ? null : _handleChangePassword,
+                  child: isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Update Password'),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -177,12 +382,19 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
-                child: Card(
-                  child: _buildBody(
-                    _viewModel.isLoading,
-                    _viewModel.errorMessage,
-                    _viewModel.account,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Card(
+                      child: _buildProfileBody(
+                        _viewModel.isLoading,
+                        _viewModel.errorMessage,
+                        _viewModel.account,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    _buildChangePasswordCard(),
+                  ],
                 ),
               ),
             ],
@@ -235,4 +447,3 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
-
