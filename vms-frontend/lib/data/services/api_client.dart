@@ -57,6 +57,9 @@ class ApiClient {
   Future<dynamic> put(String path, Map<String, dynamic> body) => _send(path,
       () => _httpClient.put(_uri(path), headers: _headers, body: jsonEncode(body)));
 
+  Future<dynamic> patch(String path, Map<String, dynamic> body) => _send(path,
+      () => _httpClient.patch(_uri(path), headers: _headers, body: jsonEncode(body)));
+
   Future<dynamic> delete(String path) =>
       _send(path, () => _httpClient.delete(_uri(path), headers: _headers));
 

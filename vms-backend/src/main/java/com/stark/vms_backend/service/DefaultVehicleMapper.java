@@ -32,6 +32,8 @@ public class DefaultVehicleMapper implements VehicleMapper {
 
     @Override
     public VehicleResponse toResponse(Vehicle vehicle) {
+        Long driverId = vehicle.getDriver() != null ? vehicle.getDriver().getId() : null;
+        String driverName = vehicle.getDriver() != null ? vehicle.getDriver().getName() : null;
         return new VehicleResponse(
                 vehicle.getId(),
                 vehicle.getVehicleNumber(),
@@ -39,7 +41,9 @@ public class DefaultVehicleMapper implements VehicleMapper {
                 vehicle.getType(),
                 vehicle.getBrand(),
                 vehicle.getModel(),
-                vehicle.getStatus()
+                vehicle.getStatus(),
+                driverId,
+                driverName
         );
     }
 }

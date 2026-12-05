@@ -53,6 +53,31 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
     );
   }
 
+  Future<void> _handleAssignDriver(
+    BuildContext context,
+    Vehicle vehicle,
+    int? driverId,
+  ) async {
+    if (driverId == vehicle.driverId) return;
+
+    final errorMessage = await _viewModel.assignDriver(vehicle.id, driverId);
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          errorMessage ??
+              (driverId == null
+                  ? 'Driver unassigned from "${vehicle.vehicleNumber}"'
+                  : 'Driver assigned to "${vehicle.vehicleNumber}"'),
+        ),
+        backgroundColor:
+            errorMessage != null ? AppTheme.errorRed : AppTheme.deepBlue,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Widget _buildContent(
     bool isLoading,
     String? errorMessage,
@@ -156,6 +181,7 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                 DataColumn(label: Text('Brand')),
                 DataColumn(label: Text('Model')),
                 DataColumn(label: Text('Status')),
+                DataColumn(label: Text('Assigned Driver')),
                 DataColumn(label: Text('Actions')),
               ],
               rows: vehicles.map((v) {
@@ -175,6 +201,50 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                     DataCell(Text(v.brand)),
                     DataCell(Text(v.model)),
                     DataCell(StatusBadge(status: v.status)),
+                    DataCell(
+                      PopupMenuButton<int>(
+                        tooltip: 'Reassign driver',
+                        onSelected: (selected) => _handleAssignDriver(
+                          context,
+                          v,
+                          selected == -1 ? null : selected,
+                        ),
+                        itemBuilder: (context) => [
+                          const PopupMenuItem<int>(
+                            value: -1,
+                            child: Text('Unassigned'),
+                          ),
+                          ..._viewModel.drivers.map(
+                            (d) => PopupMenuItem<int>(
+                              value: d.id,
+                              child: Text('${d.name} (${d.licenseNumber})'),
+                            ),
+                          ),
+                        ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              v.driverName ?? 'Unassigned',
+                              style: TextStyle(
+                                color: v.driverName != null
+                                    ? AppTheme.textPrimary
+                                    : AppTheme.textMuted,
+                                fontWeight: v.driverName != null
+                                    ? FontWeight.w500
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.arrow_drop_down,
+                              size: 18,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     DataCell(
                       Row(
                         mainAxisSize: MainAxisSize.min,

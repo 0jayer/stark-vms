@@ -1,8 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vms_frontend/data/models/driver.dart';
 import 'package:vms_frontend/data/models/vehicle.dart';
+import 'package:vms_frontend/data/repositories/driver_repository.dart';
 import 'package:vms_frontend/data/repositories/vehicle_repository.dart';
 import 'package:vms_frontend/data/services/api_exception.dart';
 import 'package:vms_frontend/ui/features/vehicles/view_models/vehicle_form_view_model.dart';
+
+class _FakeDriverRepository extends DriverRepository {
+  List<Driver> driversToReturn = [];
+  Object? error;
+
+  @override
+  Future<List<Driver>> getDrivers() async {
+    if (error != null) throw error!;
+    return driversToReturn;
+  }
+}
 
 class _FakeVehicleRepository extends VehicleRepository {
   Vehicle? vehicleToReturn;
@@ -117,6 +130,44 @@ void main() {
     expect(result, isNull);
     expect(vm.serverErrors, isEmpty);
     expect(vm.formError, 'Duplicate vehicle number');
+  });
+
+  test('VehicleFormViewModel loadDrivers populates drivers list', () async {
+    final repo = _FakeVehicleRepository();
+    final driverRepo = _FakeDriverRepository()
+      ..driversToReturn = [
+        Driver(
+          id: 1,
+          name: 'Jane Doe',
+          phone: '+1-555-0101',
+          licenseNumber: 'DL-101',
+          licenseExpiry: DateTime(2028, 1, 1),
+        ),
+      ];
+    final vm = VehicleFormViewModel(
+      vehicleRepository: repo,
+      driverRepository: driverRepo,
+    );
+
+    await vm.loadDrivers();
+
+    expect(vm.isLoadingDrivers, isFalse);
+    expect(vm.drivers, hasLength(1));
+    expect(vm.drivers.first.name, 'Jane Doe');
+  });
+
+  test('VehicleFormViewModel loadDrivers clears list on error', () async {
+    final repo = _FakeVehicleRepository();
+    final driverRepo = _FakeDriverRepository()..error = Exception('fail');
+    final vm = VehicleFormViewModel(
+      vehicleRepository: repo,
+      driverRepository: driverRepo,
+    );
+
+    await vm.loadDrivers();
+
+    expect(vm.isLoadingDrivers, isFalse);
+    expect(vm.drivers, isEmpty);
   });
 }
 

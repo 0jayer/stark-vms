@@ -20,5 +20,7 @@ public interface VehicleService {
 
     VehicleResponse update(Long id, VehicleRequest request);
 
+    VehicleResponse assignDriver(Long vehicleId, Long driverId);
+
     void delete(Long id);
 }

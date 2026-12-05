@@ -32,12 +32,16 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   final _brandController = TextEditingController();
   final _modelController = TextEditingController();
   VehicleStatus _selectedStatus = VehicleStatus.active;
+  int? _selectedDriverId;
 
   VehicleFormViewModel get _viewModel => widget.viewModel;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _viewModel.loadDrivers();
+    });
     if (widget.isEditing) _loadExisting();
   }
 
@@ -49,7 +53,10 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     _typeController.text = v.type;
     _brandController.text = v.brand;
     _modelController.text = v.model;
-    setState(() => _selectedStatus = v.status);
+    setState(() {
+      _selectedStatus = v.status;
+      _selectedDriverId = v.driverId;
+    });
   }
 
   @override
@@ -74,6 +81,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       brand: _brandController.text.trim(),
       model: _modelController.text.trim(),
       status: _selectedStatus,
+      driverId: _selectedDriverId,
     );
 
     final saved = await _viewModel.saveVehicle(
@@ -275,9 +283,8 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             ], 700),
             const SizedBox(height: 18),
 
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 340),
-              child: DropdownButtonFormField<VehicleStatus>(
+            _responsiveRow([
+              DropdownButtonFormField<VehicleStatus>(
                 initialValue: _selectedStatus,
                 decoration: const InputDecoration(
                   labelText: 'Operational Status',
@@ -297,7 +304,34 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                         }
                       },
               ),
-            ),
+              DropdownButtonFormField<int?>(
+                initialValue: _viewModel.drivers.any((d) => d.id == _selectedDriverId)
+                    ? _selectedDriverId
+                    : null,
+                decoration: const InputDecoration(
+                  labelText: 'Assigned Driver',
+                  prefixIcon: Icon(Icons.badge_outlined, size: 20),
+                ),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text('Unassigned'),
+                  ),
+                  ..._viewModel.drivers.map((driver) {
+                    return DropdownMenuItem<int?>(
+                      value: driver.id,
+                      child: Text('${driver.name} (${driver.licenseNumber})'),
+                    );
+                  }),
+                ],
+                onChanged: _viewModel.isSaving || _viewModel.isLoadingDrivers
+                    ? null
+                    : (newDriverId) {
+                        setState(() => _selectedDriverId = newDriverId);
+                      },
+                validator: (_) => _viewModel.serverErrors['driverId'],
+              ),
+            ], 600),
             const SizedBox(height: 36),
 
             Row(

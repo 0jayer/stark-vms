@@ -9,6 +9,7 @@ class _FakeApiClient extends ApiClient {
   dynamic getResponse;
   dynamic postResponse;
   dynamic putResponse;
+  dynamic patchResponse;
   String? lastMethod;
   String? lastPath;
   Map<String, dynamic>? lastBody;
@@ -34,6 +35,14 @@ class _FakeApiClient extends ApiClient {
     lastPath = path;
     lastBody = body;
     return putResponse;
+  }
+
+  @override
+  Future<dynamic> patch(String path, Map<String, dynamic> body) async {
+    lastMethod = 'PATCH';
+    lastPath = path;
+    lastBody = body;
+    return patchResponse;
   }
 
   @override
@@ -134,6 +143,64 @@ void main() {
 
     expect(api.lastMethod, 'DELETE');
     expect(api.lastPath, '/api/vehicles/3');
+  });
+
+  test('VehicleRepository createVehicle preserves driverId and strips driverName', () async {
+    final api = _FakeApiClient()
+      ..postResponse = {
+        ..._vehicleJson(12),
+        'driverId': 4,
+        'driverName': 'Jane Doe',
+      };
+    final repo = VehicleRepository(apiClient: api);
+
+    final created = await repo.createVehicle(
+      const Vehicle(
+        id: 0,
+        vehicleNumber: 'STK-V-12',
+        company: 'Stark Logistics',
+        type: 'Truck',
+        brand: 'Volvo',
+        model: 'FH16',
+        driverId: 4,
+        driverName: 'Jane Doe',
+      ),
+    );
+
+    expect(api.lastBody?['driverId'], 4);
+    expect(api.lastBody?.containsKey('driverName'), isFalse);
+    expect(created.driverId, 4);
+    expect(created.driverName, 'Jane Doe');
+  });
+
+  test('VehicleRepository assignDriver sends PATCH to /api/vehicles/{id}/driver', () async {
+    final api = _FakeApiClient()
+      ..patchResponse = {
+        ..._vehicleJson(9),
+        'driverId': 5,
+        'driverName': 'John Smith',
+      };
+    final repo = VehicleRepository(apiClient: api);
+
+    final updated = await repo.assignDriver(9, 5);
+
+    expect(api.lastMethod, 'PATCH');
+    expect(api.lastPath, '/api/vehicles/9/driver');
+    expect(api.lastBody, {'driverId': 5});
+    expect(updated.driverId, 5);
+    expect(updated.driverName, 'John Smith');
+
+    api.patchResponse = {
+      ..._vehicleJson(9),
+      'driverId': null,
+      'driverName': null,
+    };
+
+    final unassigned = await repo.assignDriver(9, null);
+
+    expect(api.lastBody, {'driverId': null});
+    expect(unassigned.driverId, isNull);
+    expect(unassigned.driverName, isNull);
   });
 }
 

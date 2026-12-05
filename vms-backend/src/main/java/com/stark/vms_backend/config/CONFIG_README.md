@@ -188,7 +188,8 @@ authorization rules**. All crypto and error-response concerns are delegated to
 | `POST /api/auth/reset-password` | ❌ Public | Reset password with 6-digit code |
 | `GET /api/health` | ❌ Public | Health check |
 | `OPTIONS /**` | ❌ Public | CORS preflight |
-| `/api/vehicles/**` | ✅ JWT Bearer | All vehicle CRUD |
+| `/api/vehicles/**` | ✅ JWT Bearer | All vehicle CRUD + driver assignment |
+| `/api/drivers/**` | ✅ JWT Bearer | All driver CRUD |
 | `/api/account/**` | ✅ JWT Bearer | Current user account info |
 | Any other | ❌ Denied | `denyAll()` |
 

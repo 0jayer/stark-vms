@@ -17,8 +17,9 @@ for the authorization route table.
 
 ```
 controller/
-├── AccountController.java   — GET  /api/account            (JWT-protected)
+├── AccountController.java   — GET /api/account, PUT /api/account/password (JWT-protected)
 ├── AuthController.java      — POST /api/auth/{login,signup,forgot-password,reset-password}
+├── DriverController.java    — Full CRUD on /api/drivers/**   (JWT-protected)
 ├── VehicleController.java   — Full CRUD on /api/vehicles/**  (JWT-protected)
 ├── HealthController.java    — GET  /api/health               (public)
 └── package-info.java        — Package declaration only
@@ -284,6 +285,13 @@ Delegates to `HealthService.check()` and returns `ResponseEntity<Map<String, Str
 | `GET` | `/api/vehicles` | ✅ JWT | List all vehicles |
 | `GET` | `/api/vehicles/{id}` | ✅ JWT | Get vehicle by ID |
 | `PUT` | `/api/vehicles/{id}` | ✅ JWT | Update vehicle |
+| `PATCH` | `/api/vehicles/{id}/driver` | ✅ JWT | Assign or unassign vehicle driver |
 | `DELETE` | `/api/vehicles/{id}` | ✅ JWT | Delete vehicle |
+| `POST` | `/api/drivers` | ✅ JWT | Create driver |
+| `GET` | `/api/drivers` | ✅ JWT | List all drivers |
+| `GET` | `/api/drivers/{id}` | ✅ JWT | Get driver by ID |
+| `PUT` | `/api/drivers/{id}` | ✅ JWT | Update driver |
+| `DELETE` | `/api/drivers/{id}` | ✅ JWT | Delete driver (unassigns vehicles) |
 | `GET` | `/api/account` | ✅ JWT | Get current authenticated user info |
+| `PUT` | `/api/account/password` | ✅ JWT | Change current user's password |
 

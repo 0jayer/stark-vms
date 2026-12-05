@@ -7,6 +7,33 @@ Future<bool?> showConfirmDeleteDialog({
   required BuildContext context,
   required String vehicleNumber,
 }) {
+  return showConfirmDeleteEntityDialog(
+    context: context,
+    message:
+        'Are you sure you want to delete vehicle "$vehicleNumber"? This action cannot be undone.',
+    confirmLabel: 'Delete Vehicle',
+  );
+}
+
+/// Displays a confirmation dialog before deleting a driver.
+Future<bool?> showConfirmDeleteDriverDialog({
+  required BuildContext context,
+  required String driverName,
+}) {
+  return showConfirmDeleteEntityDialog(
+    context: context,
+    message:
+        'Are you sure you want to delete driver "$driverName"? Any assigned vehicles will be unassigned. This action cannot be undone.',
+    confirmLabel: 'Delete Driver',
+  );
+}
+
+/// Generic confirmation dialog for destructive delete actions.
+Future<bool?> showConfirmDeleteEntityDialog({
+  required BuildContext context,
+  required String message,
+  required String confirmLabel,
+}) {
   return showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -25,7 +52,7 @@ Future<bool?> showConfirmDeleteDialog({
         ],
       ),
       content: Text(
-        'Are you sure you want to delete vehicle "$vehicleNumber"? This action cannot be undone.',
+        message,
         style: const TextStyle(
           color: AppTheme.textSecondary,
           fontSize: 14,
@@ -44,7 +71,7 @@ Future<bool?> showConfirmDeleteDialog({
             foregroundColor: Colors.white,
           ),
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Delete Vehicle'),
+          child: Text(confirmLabel),
         ),
       ],
     ),

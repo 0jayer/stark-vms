@@ -2,10 +2,14 @@ package com.stark.vms_backend.service;
 
 import com.stark.vms_backend.dto.VehicleRequest;
 import com.stark.vms_backend.dto.VehicleResponse;
+import com.stark.vms_backend.entity.Driver;
 import com.stark.vms_backend.entity.Vehicle;
+import com.stark.vms_backend.exception.DriverNotFoundException;
 import com.stark.vms_backend.exception.DuplicateVehicleNumberException;
 import com.stark.vms_backend.exception.VehicleNotFoundException;
+import com.stark.vms_backend.repository.DriverRepository;
 import com.stark.vms_backend.repository.VehicleRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,13 +28,23 @@ public class VehicleServiceImpl implements VehicleService {
     private final VehicleRepository vehicleRepository;
     private final VehicleNumberNormalizer vehicleNumberNormalizer;
     private final VehicleMapper vehicleMapper;
+    private final DriverRepository driverRepository;
 
+    @Autowired
     public VehicleServiceImpl(VehicleRepository vehicleRepository,
                               VehicleNumberNormalizer vehicleNumberNormalizer,
-                              VehicleMapper vehicleMapper) {
+                              VehicleMapper vehicleMapper,
+                              DriverRepository driverRepository) {
         this.vehicleRepository = vehicleRepository;
         this.vehicleNumberNormalizer = vehicleNumberNormalizer;
         this.vehicleMapper = vehicleMapper;
+        this.driverRepository = driverRepository;
+    }
+
+    VehicleServiceImpl(VehicleRepository vehicleRepository,
+                       VehicleNumberNormalizer vehicleNumberNormalizer,
+                       VehicleMapper vehicleMapper) {
+        this(vehicleRepository, vehicleNumberNormalizer, vehicleMapper, null);
     }
 
     @Override
@@ -41,6 +55,7 @@ public class VehicleServiceImpl implements VehicleService {
         }
 
         Vehicle vehicle = vehicleMapper.toEntity(request, normalizedNumber);
+        vehicle.setDriver(resolveDriver(request.getDriverId()));
         Vehicle saved = vehicleRepository.save(vehicle);
         return vehicleMapper.toResponse(saved);
     }
@@ -72,8 +87,23 @@ public class VehicleServiceImpl implements VehicleService {
         }
 
         vehicleMapper.updateEntity(vehicle, request, normalizedNumber);
+        vehicle.setDriver(resolveDriver(request.getDriverId()));
         Vehicle saved = vehicleRepository.save(vehicle);
         return vehicleMapper.toResponse(saved);
+    }
+
+    @Override
+    public VehicleResponse assignDriver(Long vehicleId, Long driverId) {
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new VehicleNotFoundException(vehicleId));
+        vehicle.setDriver(resolveDriver(driverId));
+        return vehicleMapper.toResponse(vehicleRepository.save(vehicle));
+    }
+
+    private Driver resolveDriver(Long driverId) {
+        if (driverId == null) return null;
+        return driverRepository.findById(driverId)
+                .orElseThrow(() -> new DriverNotFoundException(driverId));
     }
 
     @Override

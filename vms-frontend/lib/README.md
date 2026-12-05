@@ -49,7 +49,7 @@ lib/
 | File | Key Symbols | Purpose |
 |---|---|---|
 | `vehicle_repository.dart` | `VehicleRepository` | Pure data-access repository wrapping `ApiClient` (`getVehicles()`, `getVehicle(id)`, `createVehicle(v)`, `updateVehicle(v)`, `deleteVehicle(id)`). Strips `id` in `_body(vehicle)` for `POST`/`PUT`. Holds **no** UI loading/error state. |
-| `account_repository.dart` | `AccountRepository` | Stateless repository wrapping `ApiClient` (`getAccount()` calling `GET /api/account`). |
+| `account_repository.dart` | `AccountRepository` | Stateless repository wrapping `ApiClient` (`getAccount()` via `GET /api/account`, `changePassword(...)` via `PUT /api/account/password`). |
 
 #### `lib/data/services/`
 | File | Key Symbols | Purpose |
@@ -73,7 +73,7 @@ Each feature keeps **Views** (dumb/UI-only widgets with `TextEditingController`s
 
 | Feature | ViewModel (`view_models/`) | View (`views/`) |
 |---|---|---|
-| `account/` | `AccountViewModel`: `account`, `isLoading`, `errorMessage`, `loadAccount()` | `AccountScreen`: profile card showing username, email, account ID, and Sign Out button |
+| `account/` | `AccountViewModel`: `account`, `isLoading`, `isChangingPassword`, `loadAccount()`, `changePassword()` | `AccountScreen`: profile card (username, email, Sign Out) + Change Password form |
 | `auth/` | `LoginViewModel`: `isSubmitting`, `errorMessage`, `login()`, `clearError()` | `LoginScreen`: username/email validation, password toggle, links to `/signup` & `/forgot-password` |
 | `auth/` | `SignupViewModel`: `isSubmitting`, `errorMessage`, `serverErrors`, `signup()`, `clearErrors()` | `SignupScreen`: registration form with confirm password, server `fieldErrors`, and redirect to `/login` on success |
 | `auth/` | `ForgotPasswordViewModel`: `codeSent`, `email`, `requestReset()`, `resetPassword()`, `editEmail()` | `ForgotPasswordScreen`: 2-step email -> 6-digit code + new password flow |
@@ -101,5 +101,5 @@ main.dart (AppDependencies)
 ## Conventions for Future Sessions
 - **Adding a new feature:** Create `lib/ui/features/<feature>/{views,view_models}/`, inject repositories/services via constructor into the ViewModel, add a factory method in `AppDependencies`, and wire the route in `lib/app/router.dart`.
 - **No global singletons:** Never add global instances or `static instance` getters in `data/`; pass dependencies from `AppDependencies`.
-- **Verification:** Run `flutter analyze` and `flutter test` from `vms-frontend/` after any change (45 unit/widget tests currently cover `app/`, `data/repositories/`, `data/services/`, `ui/features/**/view_models/`, and `widget_test.dart`).
+- **Verification:** Run `flutter analyze` and `flutter test` from `vms-frontend/` after any change (48 unit/widget tests currently cover `app/`, `data/repositories/`, `data/services/`, `ui/features/**/view_models/`, and `widget_test.dart`).
 

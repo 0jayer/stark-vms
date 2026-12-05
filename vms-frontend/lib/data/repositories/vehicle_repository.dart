@@ -46,15 +46,25 @@ class VehicleRepository {
     return Vehicle.fromJson(response as Map<String, dynamic>);
   }
 
+  /// `PATCH /api/vehicles/{vehicleId}/driver`. Passing `null` unassigns the driver.
+  Future<Vehicle> assignDriver(int vehicleId, int? driverId) async {
+    final response = await _apiClient.patch(
+      '/api/vehicles/$vehicleId/driver',
+      {'driverId': driverId},
+    );
+    return Vehicle.fromJson(response as Map<String, dynamic>);
+  }
+
   /// `DELETE /api/vehicles/{id}`.
   Future<void> deleteVehicle(int id) async {
     await _apiClient.delete('/api/vehicles/$id');
   }
 
-  /// Request body per the backend contract: the model's JSON without the id.
+  /// Request body per the backend contract: the model's JSON without read-only fields.
   Map<String, dynamic> _body(Vehicle vehicle) {
     final json = vehicle.toJson();
     json.remove('id');
+    json.remove('driverName');
     return json;
   }
 }

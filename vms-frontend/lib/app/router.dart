@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import '../ui/features/account/views/account_screen.dart';
 import '../ui/features/dashboard/views/dashboard_screen.dart';
+import '../ui/features/drivers/views/driver_form_screen.dart';
+import '../ui/features/drivers/views/driver_list_screen.dart';
 import '../ui/features/auth/views/forgot_password_screen.dart';
 import '../ui/features/auth/views/login_screen.dart';
 import '../ui/features/auth/views/signup_screen.dart';
@@ -80,6 +82,28 @@ GoRouter createRouter(AppDependencies dependencies) {
               return VehicleFormScreen(
                 vehicleId: id,
                 viewModel: dependencies.createVehicleFormViewModel(),
+              );
+            },
+          ),
+          GoRoute(
+            path: '/drivers',
+            builder: (context, state) => DriverListScreen(
+              viewModel: dependencies.createDriverListViewModel(),
+            ),
+          ),
+          GoRoute(
+            path: '/drivers/new',
+            builder: (context, state) => DriverFormScreen(
+              viewModel: dependencies.createDriverFormViewModel(),
+            ),
+          ),
+          GoRoute(
+            path: '/drivers/edit/:id',
+            builder: (context, state) {
+              final id = state.pathParameters['id'];
+              return DriverFormScreen(
+                driverId: id,
+                viewModel: dependencies.createDriverFormViewModel(),
               );
             },
           ),

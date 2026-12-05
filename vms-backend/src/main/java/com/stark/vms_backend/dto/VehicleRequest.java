@@ -30,6 +30,8 @@ public class VehicleRequest {
     @NotNull(message = "Status is required")
     private VehicleStatus status;
 
+    private Long driverId;
+
     public VehicleRequest() {
     }
 
@@ -88,6 +90,14 @@ public class VehicleRequest {
 
     public void setStatus(VehicleStatus status) {
         this.status = status;
+    }
+
+    public Long getDriverId() {
+        return driverId;
+    }
+
+    public void setDriverId(Long driverId) {
+        this.driverId = driverId;
     }
 }
 

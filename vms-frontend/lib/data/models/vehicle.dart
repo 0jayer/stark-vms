@@ -43,6 +43,8 @@ class Vehicle {
   final String brand;
   final String model;
   final VehicleStatus status;
+  final int? driverId;
+  final String? driverName;
 
   const Vehicle({
     required this.id,
@@ -52,12 +54,21 @@ class Vehicle {
     required this.brand,
     required this.model,
     this.status = VehicleStatus.active,
+    this.driverId,
+    this.driverName,
   });
 
   /// Deserializes a [Vehicle] from a backend JSON map.
   factory Vehicle.fromJson(Map<String, dynamic> json) {
     final rawId = json['id'];
     final id = (rawId is int) ? rawId : int.tryParse(rawId?.toString() ?? '') ?? 0;
+
+    final rawDriverId = json['driverId'];
+    final driverId = rawDriverId == null
+        ? null
+        : (rawDriverId is int
+            ? rawDriverId
+            : int.tryParse(rawDriverId.toString()));
 
     return Vehicle(
       id: id,
@@ -67,6 +78,8 @@ class Vehicle {
       brand: json['brand'] as String? ?? '',
       model: json['model'] as String? ?? '',
       status: VehicleStatus.fromBackendString(json['status'] as String?),
+      driverId: driverId,
+      driverName: json['driverName'] as String?,
     );
   }
 
@@ -80,6 +93,8 @@ class Vehicle {
       'brand': brand,
       'model': model,
       'status': status.toBackendString(),
+      'driverId': driverId,
+      'driverName': driverName,
     };
   }
 
@@ -92,6 +107,9 @@ class Vehicle {
     String? brand,
     String? model,
     VehicleStatus? status,
+    int? driverId,
+    String? driverName,
+    bool clearDriver = false,
   }) {
     return Vehicle(
       id: id ?? this.id,
@@ -101,6 +119,8 @@ class Vehicle {
       brand: brand ?? this.brand,
       model: model ?? this.model,
       status: status ?? this.status,
+      driverId: clearDriver ? null : (driverId ?? this.driverId),
+      driverName: clearDriver ? null : (driverName ?? this.driverName),
     );
   }
 }

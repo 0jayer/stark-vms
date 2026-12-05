@@ -1,4 +1,5 @@
 import '../data/repositories/account_repository.dart';
+import '../data/repositories/driver_repository.dart';
 import '../data/repositories/vehicle_repository.dart';
 import '../data/services/api_client.dart';
 import '../data/services/auth_service.dart';
@@ -8,6 +9,8 @@ import '../ui/features/auth/view_models/forgot_password_view_model.dart';
 import '../ui/features/auth/view_models/login_view_model.dart';
 import '../ui/features/auth/view_models/signup_view_model.dart';
 import '../ui/features/dashboard/view_models/dashboard_view_model.dart';
+import '../ui/features/drivers/view_models/driver_form_view_model.dart';
+import '../ui/features/drivers/view_models/driver_list_view_model.dart';
 import '../ui/features/vehicles/view_models/vehicle_form_view_model.dart';
 import '../ui/features/vehicles/view_models/vehicle_list_view_model.dart';
 import 'config.dart';
@@ -21,6 +24,7 @@ class AppDependencies {
     ApiClient? apiClient,
     AuthService? authService,
     VehicleRepository? vehicleRepository,
+    DriverRepository? driverRepository,
     AccountRepository? accountRepository,
   }) : config = config ?? AppConfig.fromEnvironment(),
        authSession = authSession ?? AuthSession() {
@@ -32,6 +36,8 @@ class AppDependencies {
         AuthService(client: this.apiClient, session: this.authSession);
     this.vehicleRepository =
         vehicleRepository ?? VehicleRepository(apiClient: this.apiClient);
+    this.driverRepository =
+        driverRepository ?? DriverRepository(apiClient: this.apiClient);
     this.accountRepository =
         accountRepository ?? AccountRepository(apiClient: this.apiClient);
   }
@@ -41,6 +47,7 @@ class AppDependencies {
   late final ApiClient apiClient;
   late final AuthService authService;
   late final VehicleRepository vehicleRepository;
+  late final DriverRepository driverRepository;
   late final AccountRepository accountRepository;
 
   LoginViewModel createLoginViewModel() =>
@@ -55,11 +62,21 @@ class AppDependencies {
   DashboardViewModel createDashboardViewModel() =>
       DashboardViewModel(vehicleRepository: vehicleRepository);
 
-  VehicleListViewModel createVehicleListViewModel() =>
-      VehicleListViewModel(vehicleRepository: vehicleRepository);
+  VehicleListViewModel createVehicleListViewModel() => VehicleListViewModel(
+    vehicleRepository: vehicleRepository,
+    driverRepository: driverRepository,
+  );
 
-  VehicleFormViewModel createVehicleFormViewModel() =>
-      VehicleFormViewModel(vehicleRepository: vehicleRepository);
+  VehicleFormViewModel createVehicleFormViewModel() => VehicleFormViewModel(
+    vehicleRepository: vehicleRepository,
+    driverRepository: driverRepository,
+  );
+
+  DriverListViewModel createDriverListViewModel() =>
+      DriverListViewModel(driverRepository: driverRepository);
+
+  DriverFormViewModel createDriverFormViewModel() =>
+      DriverFormViewModel(driverRepository: driverRepository);
 
   AccountViewModel createAccountViewModel() =>
       AccountViewModel(accountRepository: accountRepository);

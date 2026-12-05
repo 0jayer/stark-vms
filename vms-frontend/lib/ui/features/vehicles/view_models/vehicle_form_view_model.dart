@@ -1,29 +1,54 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../data/models/driver.dart';
 import '../../../../data/models/vehicle.dart';
+import '../../../../data/repositories/driver_repository.dart';
 import '../../../../data/repositories/vehicle_repository.dart';
 import '../../../../data/services/api_exception.dart';
 
 /// ViewModel managing loading and saving state for the vehicle create/edit form.
 class VehicleFormViewModel extends ChangeNotifier {
-  VehicleFormViewModel({required this._vehicleRepository});
+  VehicleFormViewModel({
+    required this._vehicleRepository,
+    DriverRepository? driverRepository,
+  }) : _driverRepository = driverRepository ?? DriverRepository();
 
   final VehicleRepository _vehicleRepository;
+  final DriverRepository _driverRepository;
 
   bool _isLoadingExisting = false;
+  bool _isLoadingDrivers = false;
   String? _loadError;
   bool _isSaving = false;
   String? _formError;
   Map<String, String> _serverErrors = {};
   Vehicle? _loadedVehicle;
+  List<Driver> _drivers = [];
   bool _disposed = false;
 
   bool get isLoadingExisting => _isLoadingExisting;
+  bool get isLoadingDrivers => _isLoadingDrivers;
   String? get loadError => _loadError;
   bool get isSaving => _isSaving;
   String? get formError => _formError;
   Map<String, String> get serverErrors => Map.unmodifiable(_serverErrors);
   Vehicle? get loadedVehicle => _loadedVehicle;
+  List<Driver> get drivers => List.unmodifiable(_drivers);
+
+  /// Loads available drivers for the assignment dropdown.
+  Future<void> loadDrivers() async {
+    _isLoadingDrivers = true;
+    _notify();
+
+    try {
+      _drivers = await _driverRepository.getDrivers();
+    } catch (_) {
+      _drivers = [];
+    } finally {
+      _isLoadingDrivers = false;
+      _notify();
+    }
+  }
 
   /// Loads an existing vehicle by [rawVehicleId]. Returns the loaded [Vehicle]
   /// on success, or null if the id is invalid or the request fails.

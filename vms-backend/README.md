@@ -353,6 +353,8 @@ Main routes:
 | `GET` | `/api/vehicles/{id}` | Bearer token |
 | `PUT` | `/api/vehicles/{id}` | Bearer token |
 | `DELETE` | `/api/vehicles/{id}` | Bearer token |
+| `GET` | `/api/account` | Bearer token |
+| `PUT` | `/api/account/password` | Bearer token |
 
 ## Security notes
 

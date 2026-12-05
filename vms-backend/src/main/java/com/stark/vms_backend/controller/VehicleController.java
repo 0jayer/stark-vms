@@ -1,5 +1,6 @@
 package com.stark.vms_backend.controller;
 
+import com.stark.vms_backend.dto.AssignDriverRequest;
 import com.stark.vms_backend.dto.ErrorResponse;
 import com.stark.vms_backend.dto.VehicleRequest;
 import com.stark.vms_backend.dto.VehicleResponse;
@@ -11,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -49,6 +51,13 @@ public class VehicleController {
     @PutMapping("/{id}")
     public ResponseEntity<VehicleResponse> update(@PathVariable Long id, @Valid @RequestBody VehicleRequest request) {
         return ResponseEntity.ok(vehicleService.update(id, request));
+    }
+
+    @PatchMapping("/{id}/driver")
+    public ResponseEntity<VehicleResponse> assignDriver(
+            @PathVariable Long id,
+            @RequestBody AssignDriverRequest request) {
+        return ResponseEntity.ok(vehicleService.assignDriver(id, request.driverId()));
     }
 
     @DeleteMapping("/{id}")
