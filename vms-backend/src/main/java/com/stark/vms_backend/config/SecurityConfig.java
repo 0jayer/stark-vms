@@ -35,7 +35,7 @@ public class SecurityConfig {
                                 "/api/auth/reset-password").permitAll()
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/vehicles/**", "/api/drivers/**", "/api/account/**").authenticated()
+                        .requestMatchers("/api/vehicles/**", "/api/drivers/**", "/api/maintenance/**", "/api/account/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(Customizer.withDefaults())
