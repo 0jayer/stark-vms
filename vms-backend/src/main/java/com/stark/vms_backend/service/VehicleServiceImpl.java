@@ -1,19 +1,26 @@
 package com.stark.vms_backend.service;
 
+import com.stark.vms_backend.dto.PagedResponse;
 import com.stark.vms_backend.dto.VehicleRequest;
 import com.stark.vms_backend.dto.VehicleResponse;
 import com.stark.vms_backend.entity.Driver;
 import com.stark.vms_backend.entity.Vehicle;
+import com.stark.vms_backend.entity.VehicleStatus;
 import com.stark.vms_backend.exception.DriverNotFoundException;
 import com.stark.vms_backend.exception.DuplicateVehicleNumberException;
 import com.stark.vms_backend.exception.VehicleNotFoundException;
 import com.stark.vms_backend.repository.DriverRepository;
 import com.stark.vms_backend.repository.VehicleRepository;
+import com.stark.vms_backend.repository.VehicleSpecifications;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * SRP: sole responsibility is CRUD orchestration and business-rule enforcement
@@ -24,6 +31,9 @@ import java.util.List;
 @Service
 @Transactional
 public class VehicleServiceImpl implements VehicleService {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "vehicleNumber", "company", "type", "brand", "model", "status");
 
     private final VehicleRepository vehicleRepository;
     private final VehicleNumberNormalizer vehicleNumberNormalizer;
@@ -66,6 +76,30 @@ public class VehicleServiceImpl implements VehicleService {
         return vehicleRepository.findAll().stream()
                 .map(vehicleMapper::toResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponse<VehicleResponse> listPaged(
+            String search,
+            VehicleStatus status,
+            String type,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+        String safeSortBy = (sortBy != null && ALLOWED_SORT_FIELDS.contains(sortBy)) ? sortBy : "id";
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir)
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+
+        PageRequest pageable = PageRequest.of(safePage, safeSize, Sort.by(direction, safeSortBy));
+        Page<VehicleResponse> mapped = vehicleRepository
+                .findAll(VehicleSpecifications.build(search, status, type), pageable)
+                .map(vehicleMapper::toResponse);
+        return PagedResponse.of(mapped);
     }
 
     @Override

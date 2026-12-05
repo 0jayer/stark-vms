@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vms_frontend/data/models/driver.dart';
+import 'package:vms_frontend/data/models/paged_response.dart';
 import 'package:vms_frontend/data/models/vehicle.dart';
 import 'package:vms_frontend/data/repositories/driver_repository.dart';
 import 'package:vms_frontend/data/repositories/vehicle_repository.dart';
@@ -25,6 +26,43 @@ class _FakeVehicleRepository extends VehicleRepository {
   int? lastDeletedId;
   int? lastAssignedVehicleId;
   int? lastAssignedDriverId;
+  String? lastSearch;
+  VehicleStatus? lastStatus;
+  int? lastPage;
+  String? lastSortBy;
+  String? lastSortDir;
+  int totalPagesToReturn = 1;
+  int totalElementsToReturn = 0;
+
+  @override
+  Future<PagedResponse<Vehicle>> getVehiclesPage({
+    String? search,
+    VehicleStatus? status,
+    String? type,
+    int page = 0,
+    int size = 10,
+    String sortBy = 'id',
+    String sortDir = 'desc',
+  }) async {
+    lastSearch = search;
+    lastStatus = status;
+    lastPage = page;
+    lastSortBy = sortBy;
+    lastSortDir = sortDir;
+    if (loadError != null) throw loadError!;
+    final total = totalElementsToReturn > 0
+        ? totalElementsToReturn
+        : vehiclesToReturn.length;
+    return PagedResponse<Vehicle>(
+      content: vehiclesToReturn,
+      page: page,
+      size: size,
+      totalElements: total,
+      totalPages: totalPagesToReturn,
+      first: page == 0,
+      last: page >= totalPagesToReturn - 1,
+    );
+  }
 
   @override
   Future<List<Vehicle>> getVehicles() async {
@@ -146,6 +184,63 @@ void main() {
     final err = await vm.assignDriver(1, 999);
 
     expect(err, 'Driver not found');
+  });
+
+  test('VehicleListViewModel setSearchQuery, setStatusFilter, setSort reset page and reload', () async {
+    final repo = _FakeVehicleRepository()
+      ..vehiclesToReturn = [_vehicle(1)]
+      ..totalPagesToReturn = 3
+      ..totalElementsToReturn = 25;
+    final driverRepo = _FakeDriverRepository();
+    final vm = VehicleListViewModel(
+      vehicleRepository: repo,
+      driverRepository: driverRepo,
+    );
+    await vm.loadVehicles();
+    await vm.nextPage();
+    expect(vm.page, 1);
+
+    await vm.setSearchQuery('Volvo');
+    expect(vm.page, 0);
+    expect(repo.lastSearch, 'Volvo');
+
+    await vm.setStatusFilter(VehicleStatus.maintenance);
+    expect(vm.page, 0);
+    expect(repo.lastStatus, VehicleStatus.maintenance);
+
+    await vm.setSort('vehicleNumber', 'asc');
+    expect(vm.page, 0);
+    expect(repo.lastSortBy, 'vehicleNumber');
+    expect(repo.lastSortDir, 'asc');
+  });
+
+  test('VehicleListViewModel nextPage and previousPage respect bounds', () async {
+    final repo = _FakeVehicleRepository()
+      ..vehiclesToReturn = [_vehicle(1)]
+      ..totalPagesToReturn = 2
+      ..totalElementsToReturn = 15;
+    final driverRepo = _FakeDriverRepository();
+    final vm = VehicleListViewModel(
+      vehicleRepository: repo,
+      driverRepository: driverRepo,
+    );
+    await vm.loadVehicles();
+
+    expect(vm.isFirst, isTrue);
+    expect(vm.isLast, isFalse);
+
+    await vm.previousPage();
+    expect(vm.page, 0);
+
+    await vm.nextPage();
+    expect(vm.page, 1);
+    expect(vm.isLast, isTrue);
+
+    await vm.nextPage();
+    expect(vm.page, 1);
+
+    await vm.previousPage();
+    expect(vm.page, 0);
   });
 }
 

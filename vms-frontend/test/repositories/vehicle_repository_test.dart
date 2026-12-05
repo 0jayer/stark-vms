@@ -71,9 +71,50 @@ void main() {
     final vehicles = await repo.getVehicles();
 
     expect(api.lastMethod, 'GET');
-    expect(api.lastPath, '/api/vehicles');
+    expect(api.lastPath, '/api/vehicles?size=100');
     expect(vehicles.length, 2);
     expect(vehicles.first.vehicleNumber, 'STK-V-1');
+  });
+
+  test('VehicleRepository getVehiclesPage sends query params and parses PagedResponse', () async {
+    final api = _FakeApiClient()
+      ..getResponse = {
+        'content': [_vehicleJson(1)],
+        'page': 1,
+        'size': 5,
+        'totalElements': 11,
+        'totalPages': 3,
+        'first': false,
+        'last': false,
+      };
+    final repo = VehicleRepository(apiClient: api);
+
+    final paged = await repo.getVehiclesPage(
+      search: 'Volvo',
+      status: VehicleStatus.active,
+      type: 'Truck',
+      page: 1,
+      size: 5,
+      sortBy: 'vehicleNumber',
+      sortDir: 'asc',
+    );
+
+    expect(api.lastMethod, 'GET');
+    final uri = Uri.parse(api.lastPath!);
+    expect(uri.path, '/api/vehicles');
+    expect(uri.queryParameters['search'], 'Volvo');
+    expect(uri.queryParameters['status'], 'ACTIVE');
+    expect(uri.queryParameters['type'], 'Truck');
+    expect(uri.queryParameters['page'], '1');
+    expect(uri.queryParameters['size'], '5');
+    expect(uri.queryParameters['sortBy'], 'vehicleNumber');
+    expect(uri.queryParameters['sortDir'], 'asc');
+    expect(paged.content, hasLength(1));
+    expect(paged.page, 1);
+    expect(paged.totalElements, 11);
+    expect(paged.totalPages, 3);
+    expect(paged.first, isFalse);
+    expect(paged.last, isFalse);
   });
 
   test('VehicleRepository getVehicles throws FormatException on non-list response', () async {

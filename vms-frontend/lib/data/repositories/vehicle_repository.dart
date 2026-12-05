@@ -1,3 +1,4 @@
+import '../models/paged_response.dart';
 import '../models/vehicle.dart';
 import '../services/api_client.dart';
 
@@ -10,9 +11,47 @@ class VehicleRepository {
   VehicleRepository({ApiClient? apiClient})
     : _apiClient = apiClient ?? ApiClient();
 
-  /// Fetches the vehicle list from `GET /api/vehicles`.
+  /// Fetches a paginated, filtered, and sorted page of vehicles from `GET /api/vehicles`.
+  Future<PagedResponse<Vehicle>> getVehiclesPage({
+    String? search,
+    VehicleStatus? status,
+    String? type,
+    int page = 0,
+    int size = 10,
+    String sortBy = 'id',
+    String sortDir = 'desc',
+  }) async {
+    final queryParams = <String, String>{
+      'page': page.toString(),
+      'size': size.toString(),
+      'sortBy': sortBy,
+      'sortDir': sortDir,
+      if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+      if (status != null) 'status': status.toBackendString(),
+      if (type != null && type.trim().isNotEmpty) 'type': type.trim(),
+    };
+
+    final uri = Uri(path: '/api/vehicles', queryParameters: queryParams);
+    final response = await _apiClient.get(uri.toString());
+
+    if (response is Map<String, dynamic>) {
+      return PagedResponse.fromJson(response, Vehicle.fromJson);
+    }
+
+    throw const FormatException(
+      'Unexpected response format: Expected a paged JSON object of vehicles.',
+    );
+  }
+
+  /// Fetches the vehicle list from `GET /api/vehicles` (supports paged or array responses).
   Future<List<Vehicle>> getVehicles() async {
-    final response = await _apiClient.get('/api/vehicles');
+    final response = await _apiClient.get('/api/vehicles?size=100');
+
+    if (response is Map<String, dynamic> && response['content'] is List) {
+      return (response['content'] as List)
+          .map((item) => Vehicle.fromJson(item as Map<String, dynamic>))
+          .toList();
+    }
 
     if (response is List) {
       return response
@@ -21,7 +60,7 @@ class VehicleRepository {
     }
 
     throw const FormatException(
-      'Unexpected response format: Expected a JSON array of vehicles.',
+      'Unexpected response format: Expected a JSON array or paged response of vehicles.',
     );
   }
 

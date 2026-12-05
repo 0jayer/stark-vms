@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -19,6 +21,9 @@ class VehicleListScreen extends StatefulWidget {
 }
 
 class _VehicleListScreenState extends State<VehicleListScreen> {
+  final _searchController = TextEditingController();
+  Timer? _searchDebounce;
+
   VehicleListViewModel get _viewModel => widget.viewModel;
 
   @override
@@ -27,6 +32,27 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _viewModel.loadVehicles();
     });
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) _viewModel.setSearchQuery(value);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    _viewModel.setSearchQuery('');
+    setState(() {});
   }
 
   Future<void> _handleDelete(BuildContext context, Vehicle vehicle) async {
@@ -74,6 +100,161 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
         backgroundColor:
             errorMessage != null ? AppTheme.errorRed : AppTheme.deepBlue,
         behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _buildToolbar() {
+    final currentSortKey = '${_viewModel.sortBy}:${_viewModel.sortDir}';
+    const sortOptions = <String, String>{
+      'id:desc': 'Newest First',
+      'vehicleNumber:asc': 'Vehicle # (A–Z)',
+      'vehicleNumber:desc': 'Vehicle # (Z–A)',
+      'company:asc': 'Company (A–Z)',
+      'status:asc': 'Status',
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(
+            width: 320,
+            child: TextField(
+              controller: _searchController,
+              onChanged: (val) {
+                setState(() {});
+                _onSearchChanged(val);
+              },
+              onSubmitted: (val) {
+                _searchDebounce?.cancel();
+                _viewModel.setSearchQuery(val);
+              },
+              decoration: InputDecoration(
+                hintText: 'Search vehicle #, company, brand, driver...',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        tooltip: 'Clear search',
+                        onPressed: _clearSearch,
+                      )
+                    : null,
+                isDense: true,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 190,
+            child: DropdownButtonFormField<VehicleStatus?>(
+              initialValue: _viewModel.statusFilter,
+              decoration: const InputDecoration(
+                labelText: 'Status',
+                isDense: true,
+              ),
+              items: [
+                const DropdownMenuItem<VehicleStatus?>(
+                  value: null,
+                  child: Text('All Statuses'),
+                ),
+                ...VehicleStatus.values.map(
+                  (s) => DropdownMenuItem<VehicleStatus?>(
+                    value: s,
+                    child: Text(s.label),
+                  ),
+                ),
+              ],
+              onChanged: _viewModel.isLoading
+                  ? null
+                  : (status) => _viewModel.setStatusFilter(status),
+            ),
+          ),
+          SizedBox(
+            width: 200,
+            child: DropdownButtonFormField<String>(
+              initialValue: sortOptions.containsKey(currentSortKey)
+                  ? currentSortKey
+                  : 'id:desc',
+              decoration: const InputDecoration(
+                labelText: 'Sort By',
+                isDense: true,
+              ),
+              items: sortOptions.entries
+                  .map(
+                    (e) => DropdownMenuItem<String>(
+                      value: e.key,
+                      child: Text(e.value),
+                    ),
+                  )
+                  .toList(),
+              onChanged: _viewModel.isLoading
+                  ? null
+                  : (value) {
+                      if (value == null) return;
+                      final parts = value.split(':');
+                      _viewModel.setSort(parts[0], parts[1]);
+                    },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaginationFooter() {
+    final total = _viewModel.totalElements;
+    final totalPages = _viewModel.totalPages == 0 ? 1 : _viewModel.totalPages;
+    final start = total == 0 ? 0 : (_viewModel.page * _viewModel.size) + 1;
+    final end = (_viewModel.page * _viewModel.size) + _viewModel.vehicles.length;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppTheme.subtleBorder)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Text(
+            'Showing $start–$end of $total vehicles',
+            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Page ${_viewModel.page + 1} of $totalPages',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.deepBlue,
+                ),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: _viewModel.isFirst || _viewModel.isLoading
+                    ? null
+                    : _viewModel.previousPage,
+                icon: const Icon(Icons.chevron_left, size: 18),
+                label: const Text('Previous'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _viewModel.isLast || _viewModel.isLoading
+                    ? null
+                    : _viewModel.nextPage,
+                icon: const Icon(Icons.chevron_right, size: 18),
+                label: const Text('Next'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -300,7 +481,7 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                 title: 'Fleet Vehicles',
                 subtitle: isLoading
                     ? 'Loading company vehicles...'
-                    : 'Manage and monitor all ${vehicles.length} registered company vehicles.',
+                    : 'Manage and monitor all ${_viewModel.totalElements} registered company vehicles.',
                 action: FilledButton.icon(
                   onPressed: () => context.go('/vehicles/new'),
                   icon: const Icon(Icons.add, size: 18),
@@ -308,8 +489,19 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                 ),
               ),
 
+              _buildToolbar(),
+
               // Table / state container card
-              Card(child: _buildContent(isLoading, errorMessage, vehicles)),
+              Card(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildContent(isLoading, errorMessage, vehicles),
+                    if (!isLoading && errorMessage == null && vehicles.isNotEmpty)
+                      _buildPaginationFooter(),
+                  ],
+                ),
+              ),
             ],
           ),
         );

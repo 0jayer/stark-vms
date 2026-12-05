@@ -1,7 +1,9 @@
 package com.stark.vms_backend.service;
 
+import com.stark.vms_backend.dto.PagedResponse;
 import com.stark.vms_backend.dto.VehicleRequest;
 import com.stark.vms_backend.dto.VehicleResponse;
+import com.stark.vms_backend.entity.VehicleStatus;
 
 import java.util.List;
 
@@ -15,6 +17,15 @@ public interface VehicleService {
     VehicleResponse create(VehicleRequest request);
 
     List<VehicleResponse> list();
+
+    PagedResponse<VehicleResponse> listPaged(
+            String search,
+            VehicleStatus status,
+            String type,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir);
 
     VehicleResponse getById(Long id);
 

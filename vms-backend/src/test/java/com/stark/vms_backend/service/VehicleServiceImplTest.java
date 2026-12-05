@@ -1,5 +1,6 @@
 package com.stark.vms_backend.service;
 
+import com.stark.vms_backend.dto.PagedResponse;
 import com.stark.vms_backend.dto.VehicleRequest;
 import com.stark.vms_backend.dto.VehicleResponse;
 import com.stark.vms_backend.entity.Vehicle;
@@ -13,6 +14,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -162,5 +167,43 @@ class VehicleServiceImplTest {
 
         assertThrows(VehicleNotFoundException.class, () -> vehicleService.delete(99L));
         verify(vehicleRepository, never()).deleteById(anyLong());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void listPaged_appliesPageableAndMapsResponse() {
+        Vehicle v = new Vehicle(1L, "ABC-123", "Acme", "Truck", "Ford", "F-150", VehicleStatus.ACTIVE);
+        when(vehicleRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(v)));
+
+        PagedResponse<VehicleResponse> result = vehicleService.listPaged(
+                "ABC", VehicleStatus.ACTIVE, "Truck", 0, 10, "vehicleNumber", "asc");
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(vehicleRepository).findAll(any(Specification.class), pageableCaptor.capture());
+
+        Pageable used = pageableCaptor.getValue();
+        assertEquals(0, used.getPageNumber());
+        assertEquals(10, used.getPageSize());
+        assertEquals(Sort.Direction.ASC, used.getSort().getOrderFor("vehicleNumber").getDirection());
+        assertEquals(1, result.content().size());
+        assertEquals("ABC-123", result.content().get(0).vehicleNumber());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void listPaged_sanitizesInvalidSortAndBounds() {
+        when(vehicleRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        vehicleService.listPaged(null, null, null, -3, 500, "invalidField", "desc");
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(vehicleRepository).findAll(any(Specification.class), pageableCaptor.capture());
+
+        Pageable used = pageableCaptor.getValue();
+        assertEquals(0, used.getPageNumber());
+        assertEquals(100, used.getPageSize());
+        assertEquals(Sort.Direction.DESC, used.getSort().getOrderFor("id").getDirection());
     }
 }
