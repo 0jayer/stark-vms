@@ -56,5 +56,15 @@ class CorsConfigTest {
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void corsPreflight_patchMethod_exposesContentDisposition() throws Exception {
+        mockMvc.perform(options("/api/vehicles/1/driver")
+                        .header("Origin", "http://localhost:54321")
+                        .header("Access-Control-Request-Method", "PATCH"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Methods", containsString("PATCH")))
+                .andExpect(header().string("Access-Control-Expose-Headers", containsString("Content-Disposition")));
+    }
 }
 

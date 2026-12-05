@@ -17,12 +17,15 @@ for the authorization route table.
 
 ```
 controller/
-├── AccountController.java   — GET /api/account, PUT /api/account/password (JWT-protected)
-├── AuthController.java      — POST /api/auth/{login,signup,forgot-password,reset-password}
-├── DriverController.java    — Full CRUD on /api/drivers/**   (JWT-protected)
-├── VehicleController.java   — Full CRUD on /api/vehicles/**  (JWT-protected)
-├── HealthController.java    — GET  /api/health               (public)
-└── package-info.java        — Package declaration only
+├── AccountController.java         — GET /api/account, PUT /api/account/password (JWT-protected)
+├── AuthController.java            — POST /api/auth/{login,signup,forgot-password,reset-password}
+├── DashboardController.java       — GET /api/dashboard/summary (JWT-protected)
+├── DriverController.java          — Full CRUD on /api/drivers/** (JWT-protected)
+├── MaintenanceController.java     — /api/vehicles/{id}/maintenance & /api/maintenance/{id} (JWT-protected)
+├── VehicleController.java         — Full CRUD + search/pagination + driver assignment on /api/vehicles/** (JWT-protected)
+├── VehicleDocumentController.java — /api/vehicles/{id}/documents & /api/documents/{id}[/download] (JWT-protected)
+├── HealthController.java          — GET /api/health (public)
+└── package-info.java              — Package declaration only
 ```
 
 ---
@@ -294,4 +297,13 @@ Delegates to `HealthService.check()` and returns `ResponseEntity<Map<String, Str
 | `DELETE` | `/api/drivers/{id}` | ✅ JWT | Delete driver (unassigns vehicles) |
 | `GET` | `/api/account` | ✅ JWT | Get current authenticated user info |
 | `PUT` | `/api/account/password` | ✅ JWT | Change current user's password |
+| `GET` | `/api/vehicles/{id}/maintenance` | ✅ JWT | List maintenance records for vehicle |
+| `POST` | `/api/vehicles/{id}/maintenance` | ✅ JWT | Add maintenance record for vehicle |
+| `PUT` | `/api/maintenance/{id}` | ✅ JWT | Update maintenance record |
+| `DELETE` | `/api/maintenance/{id}` | ✅ JWT | Delete maintenance record |
+| `POST` | `/api/vehicles/{id}/documents` | ✅ JWT | Multipart upload vehicle document |
+| `GET` | `/api/vehicles/{id}/documents` | ✅ JWT | List documents for vehicle (with expiry status) |
+| `GET` | `/api/documents/{id}/download` | ✅ JWT | Download document file bytes |
+| `DELETE` | `/api/documents/{id}` | ✅ JWT | Delete vehicle document |
+| `GET` | `/api/dashboard/summary` | ✅ JWT | Aggregated fleet, driver, document, and maintenance summary |
 

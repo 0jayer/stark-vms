@@ -10,10 +10,16 @@
 
 ```
 entity/
-├── AppUser.java        — JPA entity for app_users table
-├── Vehicle.java        — JPA entity for vehicles table
-├── VehicleStatus.java  — Enum: ACTIVE, MAINTENANCE, INACTIVE
-└── package-info.java   — Package declaration only
+├── AppUser.java              — JPA entity for app_users table
+├── DocumentExpiryStatus.java — Enum: EXPIRED, EXPIRING_SOON, VALID
+├── DocumentType.java         — Enum: REGISTRATION, TAX_TOKEN, INSURANCE, FITNESS_CERTIFICATE, OTHER
+├── Driver.java               — JPA entity for drivers table
+├── MaintenanceRecord.java    — JPA entity for maintenance_records table
+├── PasswordResetToken.java   — JPA entity for password_reset_tokens table
+├── Vehicle.java              — JPA entity for vehicles table (optional ManyToOne Driver)
+├── VehicleDocument.java      — JPA entity for vehicle_documents table (byte[] LOB + expiryDate)
+├── VehicleStatus.java        — Enum: ACTIVE, MAINTENANCE, INACTIVE
+└── package-info.java         — Package declaration only
 ```
 
 ### `AppUser.java` — JPA Entity

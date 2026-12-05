@@ -14,6 +14,10 @@ The service layer is organised into three functional clusters:
 |---|---|---|
 | **Auth** | `AuthService`, `TokenService`, `PasswordResetService`, `ResetCodeSender`, `AccountService` | `AuthServiceImpl`, `JwtTokenService`, `PasswordResetServiceImpl`, `LoggingResetCodeSender`, `SmtpResetCodeSender`, `AccountServiceImpl` |
 | **Vehicle** | `VehicleService`, `VehicleNumberNormalizer`, `VehicleMapper` | `VehicleServiceImpl`, `DefaultVehicleNumberNormalizer`, `DefaultVehicleMapper` |
+| **Driver** | `DriverService` | `DriverServiceImpl` |
+| **Maintenance** | `MaintenanceService` | `MaintenanceServiceImpl` |
+| **Document** | `VehicleDocumentService` | `VehicleDocumentServiceImpl`, `DocumentExpiryEvaluator` |
+| **Dashboard** | `DashboardService` | `DashboardServiceImpl` |
 | **Health** | `HealthCheck`, `HealthService` | `DatabaseHealthCheck`, `HealthServiceImpl` |
 
 ---

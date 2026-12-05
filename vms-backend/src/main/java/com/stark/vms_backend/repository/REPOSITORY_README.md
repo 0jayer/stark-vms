@@ -12,9 +12,14 @@
 
 ```
 repository/
-├── AppUserRepository.java  — JpaRepository<AppUser, Long> + findByUsername
-├── VehicleRepository.java  — JpaRepository<Vehicle, Long> + uniqueness checks
-└── package-info.java       — Package declaration only
+├── AppUserRepository.java            — JpaRepository<AppUser, Long> + username/email lookups
+├── DriverRepository.java             — JpaRepository<Driver, Long> + license uniqueness checks
+├── MaintenanceRecordRepository.java  — JpaRepository<MaintenanceRecord, Long> + vehicle history, sumTotalCost, top-5 recent
+├── PasswordResetTokenRepository.java — JpaRepository<PasswordResetToken, Long> + active token lookup/cleanup
+├── VehicleDocumentRepository.java    — JpaRepository<VehicleDocument, Long> + vehicle docs, expiry counts, top-5 urgent
+├── VehicleRepository.java            — JpaRepository<Vehicle, Long>, JpaSpecificationExecutor + status counts & driver lookup
+├── VehicleSpecifications.java        — Dynamic JPA Specifications for search & status filtering
+└── package-info.java                 — Package declaration only
 ```
 
 ### `AppUserRepository.java`
@@ -89,8 +94,12 @@ repository/
 
 | Repository | Entity | PK Type | Custom Methods |
 |---|---|---|---|
-| `AppUserRepository` | `AppUser` | `Long` | `findByUsername(String)` |
-| `VehicleRepository` | `Vehicle` | `Long` | `existsByVehicleNumber(String)`, `existsByVehicleNumberAndIdNot(String, Long)` |
+| `AppUserRepository` | `AppUser` | `Long` | `findByUsername`, `findByEmail`, `existsByUsername`, `existsByEmail` |
+| `DriverRepository` | `Driver` | `Long` | `existsByLicenseNumber`, `existsByLicenseNumberAndIdNot` |
+| `MaintenanceRecordRepository` | `MaintenanceRecord` | `Long` | `findByVehicleIdOrderByServiceDateDescIdDesc`, `deleteByVehicleId`, `sumTotalCost`, `findTop5ByOrderByServiceDateDescIdDesc` |
+| `PasswordResetTokenRepository` | `PasswordResetToken` | `Long` | `findTopByUserAndUsedFalseOrderByCreatedAtDesc`, `deleteByUser` |
+| `VehicleDocumentRepository` | `VehicleDocument` | `Long` | `findByVehicleIdOrderByExpiryDateAscIdDesc`, `deleteByVehicleId`, `countByExpiryDateBefore`, `countByExpiryDateBetween`, `findTop5ByExpiryDateLessThanEqualOrderByExpiryDateAsc` |
+| `VehicleRepository` | `Vehicle` | `Long` | `existsByVehicleNumber`, `existsByVehicleNumberAndIdNot`, `findByDriverId`, `countByStatus` + `JpaSpecificationExecutor` |
 
 ---
 

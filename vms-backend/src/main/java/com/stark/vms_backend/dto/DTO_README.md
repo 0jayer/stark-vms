@@ -8,12 +8,25 @@
 
 ```
 dto/
-├── LoginRequest.java     — Java record (inbound auth credentials)
-├── LoginResponse.java    — Java record (outbound JWT response)
-├── VehicleRequest.java   — POJO (inbound vehicle create/update payload)
-├── VehicleResponse.java  — Java record (outbound vehicle payload)
-├── ErrorResponse.java    — POJO + static factories (outbound error payload)
-└── package-info.java     — Package declaration only
+├── AccountResponse.java          — Java record (current user info)
+├── AssignDriverRequest.java      — Java record (nullable driverId for vehicle assignment)
+├── ChangePasswordRequest.java    — Java record (current & new password)
+├── DashboardSummaryResponse.java — Java record (aggregated dashboard counts, totals, urgent docs, recent maintenance)
+├── DriverRequest.java            — Java record (inbound driver create/update payload)
+├── DriverResponse.java           — Java record (outbound driver payload)
+├── ErrorResponse.java            — POJO + static factories (outbound error payload)
+├── ForgotPasswordRequest.java    — Java record (email for reset code)
+├── LoginRequest.java             — Java record (inbound auth credentials)
+├── LoginResponse.java            — Java record (outbound JWT response)
+├── MaintenanceRecordRequest.java — Java record (inbound maintenance payload)
+├── MaintenanceRecordResponse.java— Java record (outbound maintenance payload)
+├── PagedResponse.java            — Generic Java record (paginated list wrapper)
+├── ResetPasswordRequest.java     — Java record (email, code, newPassword)
+├── SignupRequest.java            — Java record (username, email, password)
+├── VehicleDocumentResponse.java  — Java record (outbound document metadata + expiryStatus)
+├── VehicleRequest.java           — POJO (inbound vehicle create/update payload)
+├── VehicleResponse.java          — Java record (outbound vehicle payload with optional driver info)
+└── package-info.java             — Package declaration only
 ```
 
 ---

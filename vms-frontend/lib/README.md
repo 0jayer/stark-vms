@@ -19,10 +19,12 @@ lib/
 └── ui/                           # Presentation layer
     ├── core/widgets/             # Shared reusable UI components
     └── features/                 # Feature-first MVVM modules
-        ├── auth/                 # Login feature (views + view_models)
-        ├── dashboard/            # Fleet overview feature (views + view_models)
+        ├── account/              # Account profile & password change
+        ├── auth/                 # Login, signup, forgot-password (views + view_models)
+        ├── dashboard/            # Fleet overview, KPIs & alerts (views + view_models)
+        ├── drivers/              # Driver list & create/edit form (views + view_models)
         ├── shell/                # Authenticated desktop shell layout
-        └── vehicles/             # Vehicle list & create/edit form
+        └── vehicles/             # Vehicle list, detail (maintenance & docs), & create/edit form
 ```
 
 ---
@@ -33,8 +35,8 @@ lib/
 | File | Key Symbols | Purpose |
 |---|---|---|
 | `config.dart` | `AppConfig` | Compile-time config via `--dart-define=API_BASE_URL=...` (defaults to `http://localhost:8080`, `10s` timeout). |
-| `dependencies.dart` | `AppDependencies` | Composition root instantiating `AppConfig`, `AuthSession`, `ApiClient`, `AuthService`, `VehicleRepository`, and ViewModel factories (`createLoginViewModel()`, `createSignupViewModel()`, `createForgotPasswordViewModel()`, `createDashboardViewModel()`, `createVehicleListViewModel()`, `createVehicleFormViewModel()`). |
-| `router.dart` | `createRouter(AppDependencies)` | `GoRouter` with `refreshListenable: dependencies.authSession`, auth redirect guard (`/login`, `/signup`, `/forgot-password` <-> `/dashboard`), and `ShellRoute` wrapping `/dashboard`, `/vehicles`, `/vehicles/new`, `/vehicles/edit/:id`. |
+| `dependencies.dart` | `AppDependencies` | Composition root instantiating `AppConfig`, `AuthSession`, `ApiClient`, `AuthService`, all repositories (`VehicleRepository`, `DriverRepository`, `MaintenanceRepository`, `VehicleDocumentRepository`, `DashboardRepository`, `AccountRepository`), and ViewModel factories. |
+| `router.dart` | `createRouter(AppDependencies)` | `GoRouter` with `refreshListenable: dependencies.authSession`, auth redirect guard (`/login`, `/signup`, `/forgot-password` <-> `/dashboard`), and `ShellRoute` wrapping `/dashboard`, `/vehicles`, `/vehicles/new`, `/vehicles/edit/:id`, `/vehicles/:id`, `/drivers`, `/drivers/new`, `/drivers/edit/:id`, `/account`. |
 | `theme.dart` | `AppTheme` | Material 3 light theme and Stark Group palette (`deepBlue`, `corporateBlue`, `successGreen` for active/success only, `errorRed` for delete/errors only). |
 
 ### 2. `lib/data/` — Data Layer
@@ -42,14 +44,23 @@ lib/
 #### `lib/data/models/`
 | File | Key Symbols | Purpose |
 |---|---|---|
-| `vehicle.dart` | `Vehicle`, `VehicleStatus` | `Vehicle` immutable model (`id`, `vehicleNumber`, `company`, `type`, `brand`, `model`, `status`) with `fromJson`, `toJson`, `copyWith`. `VehicleStatus` (`active`, `inactive`, `maintenance`) maps to/from backend strings (`ACTIVE`, `MAINTENANCE`, `INACTIVE`). |
+| `dashboard_summary.dart` | `DashboardSummary` | Aggregated fleet/driver/document/maintenance counts, total cost, `urgentDocuments`, and `recentMaintenance`. |
+| `driver.dart` | `Driver` | Driver model (`id`, `name`, `phone`, `licenseNumber`, `licenseExpiry`, `notes`) with `fromJson`, `toJson`, `copyWith`. |
+| `maintenance_record.dart` | `MaintenanceRecord` | Vehicle maintenance log (`id`, `vehicleId`, `vehicleNumber`, `serviceDate`, `maintenanceType`, `cost`, `workshop`, `notes`). |
+| `paged_response.dart` | `PagedResponse<T>` | Generic paginated wrapper (`content`, `page`, `size`, `totalElements`, `totalPages`, `first`, `last`). |
 | `user_account.dart` | `UserAccount` | Immutable account profile model (`id`, `username`, `email`) with `fromJson`. |
+| `vehicle.dart` | `Vehicle`, `VehicleStatus` | `Vehicle` immutable model (`id`, `vehicleNumber`, `company`, `type`, `brand`, `model`, `status`, optional `driverId`/`driverName`) with `fromJson`, `toJson`, `copyWith`. |
+| `vehicle_document.dart` | `VehicleDocument`, `DocumentType`, `DocumentExpiryStatus` | Document metadata model + category & expiry status enums (`EXPIRED`, `EXPIRING_SOON`, `VALID`). |
 
 #### `lib/data/repositories/`
 | File | Key Symbols | Purpose |
 |---|---|---|
-| `vehicle_repository.dart` | `VehicleRepository` | Pure data-access repository wrapping `ApiClient` (`getVehicles()`, `getVehicle(id)`, `createVehicle(v)`, `updateVehicle(v)`, `deleteVehicle(id)`). Strips `id` in `_body(vehicle)` for `POST`/`PUT`. Holds **no** UI loading/error state. |
 | `account_repository.dart` | `AccountRepository` | Stateless repository wrapping `ApiClient` (`getAccount()` via `GET /api/account`, `changePassword(...)` via `PUT /api/account/password`). |
+| `dashboard_repository.dart` | `DashboardRepository` | Fetches aggregated fleet summary via `GET /api/dashboard/summary`. |
+| `driver_repository.dart` | `DriverRepository` | Stateless CRUD repository for `/api/drivers` (`getDrivers`, `getDriver`, `createDriver`, `updateDriver`, `deleteDriver`). |
+| `maintenance_repository.dart` | `MaintenanceRepository` | Maintenance CRUD for `/api/vehicles/{id}/maintenance` and `/api/maintenance/{id}`. |
+| `vehicle_document_repository.dart` | `VehicleDocumentRepository` | Document listing, multipart upload, byte download (`/api/documents/{id}/download`), and delete. |
+| `vehicle_repository.dart` | `VehicleRepository` | Vehicle CRUD, paginated/filtered search (`getVehiclesPage`), and driver assignment (`assignDriver`). Holds **no** UI state. |
 
 #### `lib/data/services/`
 | File | Key Symbols | Purpose |
@@ -77,10 +88,10 @@ Each feature keeps **Views** (dumb/UI-only widgets with `TextEditingController`s
 | `auth/` | `LoginViewModel`: `isSubmitting`, `errorMessage`, `login()`, `clearError()` | `LoginScreen`: username/email validation, password toggle, links to `/signup` & `/forgot-password` |
 | `auth/` | `SignupViewModel`: `isSubmitting`, `errorMessage`, `serverErrors`, `signup()`, `clearErrors()` | `SignupScreen`: registration form with confirm password, server `fieldErrors`, and redirect to `/login` on success |
 | `auth/` | `ForgotPasswordViewModel`: `codeSent`, `email`, `requestReset()`, `resetPassword()`, `editEmail()` | `ForgotPasswordScreen`: 2-step email -> 6-digit code + new password flow |
-| `dashboard/` | `DashboardViewModel`: `vehicles`, `isLoading`, `errorMessage`, `totalCount`, `activeCount`, `maintenanceCount`, `inactiveCount`, `recentVehicles`, `loadVehicles()` | `DashboardScreen`: metric cards + recent vehicles table |
+| `dashboard/` | `DashboardViewModel`: `summary`, `vehicles`, `urgentDocuments`, `recentMaintenance`, `totalDrivers`, `expiredDocuments`, `expiringSoonDocuments`, `totalMaintenanceCost`, `loadDashboard()` | `DashboardScreen`: vehicle & compliance KPI rows, Document Expiry Alerts, Recent Maintenance, and Recent Vehicles table |
+| `drivers/` | `DriverListViewModel`, `DriverFormViewModel`: driver list, load, save, delete, field error binding | `DriverListScreen`, `DriverFormScreen`: driver registry table + create/edit form |
 | `shell/` | — | `ShellScreen`: desktop `Row` with `Sidebar(onLogout: ...)` + `SafeArea(child: child)` |
-| `vehicles/` | `VehicleListViewModel`: `vehicles`, `isLoading`, `errorMessage`, `loadVehicles()`, `deleteVehicle(id)` | `VehicleListScreen`: vehicles `DataTable` + delete confirmation snackbar |
-| `vehicles/` | `VehicleFormViewModel`: `isLoadingExisting`, `loadError`, `isSaving`, `formError`, `serverErrors`, `loadVehicle(rawId)`, `saveVehicle()`, `clearErrors()` | `VehicleFormScreen`: create/edit form binding server `fieldErrors` to `TextFormField` validators |
+| `vehicles/` | `VehicleListViewModel`, `VehicleFormViewModel`, `VehicleDetailViewModel`: search/filter/sort/pagination, driver assignment, maintenance & document management | `VehicleListScreen`, `VehicleFormScreen`, `VehicleDetailScreen`: vehicle table, create/edit form, and detail view with maintenance & documents |
 
 ---
 
@@ -101,5 +112,5 @@ main.dart (AppDependencies)
 ## Conventions for Future Sessions
 - **Adding a new feature:** Create `lib/ui/features/<feature>/{views,view_models}/`, inject repositories/services via constructor into the ViewModel, add a factory method in `AppDependencies`, and wire the route in `lib/app/router.dart`.
 - **No global singletons:** Never add global instances or `static instance` getters in `data/`; pass dependencies from `AppDependencies`.
-- **Verification:** Run `flutter analyze` and `flutter test` from `vms-frontend/` after any change (48 unit/widget tests currently cover `app/`, `data/repositories/`, `data/services/`, `ui/features/**/view_models/`, and `widget_test.dart`).
+- **Verification:** Run `flutter analyze` and `flutter test` from `vms-frontend/` after any change (94 unit/widget tests currently cover `app/`, `data/repositories/`, `data/services/`, `ui/features/**/view_models/`, and `widget_test.dart`).
 

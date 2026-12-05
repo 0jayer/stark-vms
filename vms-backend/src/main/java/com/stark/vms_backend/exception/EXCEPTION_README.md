@@ -11,9 +11,18 @@
 ```
 RuntimeException
 └── ApiException  (abstract)
-    ├── InvalidCredentialsException   → HTTP 401
-    ├── VehicleNotFoundException      → HTTP 404
-    └── DuplicateVehicleNumberException → HTTP 409
+    ├── InvalidCredentialsException       → HTTP 401
+    ├── InvalidCurrentPasswordException   → HTTP 400
+    ├── InvalidResetTokenException        → HTTP 400
+    ├── InvalidFileUploadException        → HTTP 400
+    ├── VehicleNotFoundException          → HTTP 404
+    ├── DriverNotFoundException           → HTTP 404
+    ├── MaintenanceRecordNotFoundException → HTTP 404
+    ├── VehicleDocumentNotFoundException  → HTTP 404
+    ├── DuplicateVehicleNumberException   → HTTP 409
+    ├── DuplicateLicenseNumberException   → HTTP 409
+    ├── DuplicateUsernameException        → HTTP 409
+    └── DuplicateEmailException           → HTTP 409
 ```
 
 `GlobalExceptionHandler` catches `ApiException` (covers all three subclasses) plus `DataIntegrityViolationException` from Spring Data.
