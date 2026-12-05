@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vms_frontend/app/config.dart';
 import 'package:vms_frontend/data/services/api_client.dart';
 import 'package:vms_frontend/data/services/api_exception.dart';
 import 'package:vms_frontend/data/services/auth_service.dart';
 import 'package:vms_frontend/data/services/auth_session.dart';
+import 'package:vms_frontend/data/services/session_storage_io.dart';
 
 class _FakeTokenProvider implements TokenProvider {
   String? _token;
@@ -46,12 +46,9 @@ class _FakeSessionStore implements SessionStore {
 
 void main() {
   group('AuthSession', () {
-    setUp(() {
-      SharedPreferences.setMockInitialValues({});
-    });
-
     test('save persists token and notifies listeners, clear removes it', () async {
-      final session = AuthSession();
+      final storage = InMemoryKeyValueStorage();
+      final session = AuthSession(storage: storage);
       var notifications = 0;
       session.addListener(() => notifications++);
 
@@ -63,8 +60,8 @@ void main() {
       expect(session.token, 'jwt-123');
       expect(notifications, 1);
 
-      // Verify persisted via load() on a fresh instance.
-      final reloaded = AuthSession();
+      // Verify persisted via load() on a fresh instance sharing the tab storage.
+      final reloaded = AuthSession(storage: storage);
       await reloaded.load();
       expect(reloaded.isAuthenticated, isTrue);
       expect(reloaded.token, 'jwt-123');
@@ -73,6 +70,12 @@ void main() {
       expect(session.isAuthenticated, isFalse);
       expect(session.token, isNull);
       expect(notifications, 2);
+
+      // Verify a fresh storage (e.g., new tab after closing) starts logged out.
+      final newTab = AuthSession(storage: InMemoryKeyValueStorage());
+      await newTab.load();
+      expect(newTab.isAuthenticated, isFalse);
+      expect(newTab.token, isNull);
     });
   });
 

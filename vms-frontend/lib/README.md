@@ -54,7 +54,8 @@ lib/
 |---|---|---|
 | `api_client.dart` | `ApiClient` | `http.Client` wrapper with base URL, timeout, JSON encode/decode, Bearer token injection via optional `TokenProvider`, and automatic `tokenProvider?.clear()` on `401` for non-`/api/auth/` paths. Throws `ApiException`. |
 | `api_exception.dart` | `ApiException` | Typed exception parsing Spring Boot error JSON (`{timestamp, status, error, message, fieldErrors?}`), exposing `fieldErrorStrings`, plus `.unreachable()` and `.timeout()` factories. |
-| `auth_session.dart` | `AuthSession`, `AuthStateListenable`, `TokenProvider`, `SessionStore` | `ChangeNotifier` persisting JWT token & expiry in `SharedPreferences`. Implements segregated interfaces for router guards (`AuthStateListenable`), HTTP client (`TokenProvider`), and login/logout (`SessionStore`). |
+| `auth_session.dart` | `AuthSession`, `AuthStateListenable`, `TokenProvider`, `SessionStore` | `ChangeNotifier` persisting JWT token & expiry in per-tab `KeyValueStorage` (`window.sessionStorage` on Web so page refresh keeps you signed in, closing the tab logs you out). |
+| `session_storage.dart` | `KeyValueStorage`, `createDefaultSessionStorage` | Platform-conditional storage interface backed by `session_storage_web.dart` (`window.sessionStorage`) on Web and `session_storage_io.dart` (`InMemoryKeyValueStorage`) on non-Web/tests. |
 | `auth_service.dart` | `AuthService` | Calls `/api/auth/login` (persisting JWT via `SessionStore`), `/api/auth/signup` (without auto-login), `/api/auth/forgot-password`, and `/api/auth/reset-password` via `ApiClient`. |
 
 ### 3. `lib/ui/core/widgets/` — Shared UI Components

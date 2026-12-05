@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'session_storage.dart';
 
 /// Observable authentication state for routing and UI guards.
 abstract interface class AuthStateListenable implements Listenable {
@@ -19,14 +20,15 @@ abstract interface class SessionStore {
   Future<void> clear();
 }
 
-/// Holds the JWT for the current session. Persisted so a page refresh keeps you
-/// signed in. The password is never stored; only the token and its expiry.
+/// Holds the JWT for the current tab session. Backed by browser
+/// `sessionStorage` on Web so a page refresh keeps you signed in, while
+/// closing the tab clears the session.
 class AuthSession extends ChangeNotifier
     implements AuthStateListenable, TokenProvider, SessionStore {
-  AuthSession({Future<SharedPreferences> Function()? prefsProvider})
-    : _prefsProvider = prefsProvider ?? SharedPreferences.getInstance;
+  AuthSession({KeyValueStorage? storage})
+    : _storage = storage ?? createDefaultSessionStorage();
 
-  final Future<SharedPreferences> Function() _prefsProvider;
+  final KeyValueStorage _storage;
 
   static const _tokenKey = 'auth_token';
   static const _expiryKey = 'auth_expiry_ms';
@@ -45,9 +47,9 @@ class AuthSession extends ChangeNotifier
 
   /// Call once at startup, before the router is used.
   Future<void> load() async {
-    final prefs = await _prefsProvider();
-    _token = prefs.getString(_tokenKey);
-    _expiryMs = prefs.getInt(_expiryKey);
+    _token = _storage.read(_tokenKey);
+    final rawExpiry = _storage.read(_expiryKey);
+    _expiryMs = rawExpiry == null ? null : int.tryParse(rawExpiry);
     if (!isAuthenticated) {
       await clear();
     }
@@ -59,9 +61,8 @@ class AuthSession extends ChangeNotifier
     _expiryMs = DateTime.now()
         .add(Duration(seconds: expiresInSeconds))
         .millisecondsSinceEpoch;
-    final prefs = await _prefsProvider();
-    await prefs.setString(_tokenKey, _token!);
-    await prefs.setInt(_expiryKey, _expiryMs!);
+    _storage.write(_tokenKey, _token!);
+    _storage.write(_expiryKey, _expiryMs.toString());
     notifyListeners();
   }
 
@@ -70,9 +71,8 @@ class AuthSession extends ChangeNotifier
     final had = _token != null;
     _token = null;
     _expiryMs = null;
-    final prefs = await _prefsProvider();
-    await prefs.remove(_tokenKey);
-    await prefs.remove(_expiryKey);
+    _storage.remove(_tokenKey);
+    _storage.remove(_expiryKey);
     if (had) notifyListeners();
   }
 }
