@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../app/theme.dart';
-import '../models/vehicle.dart';
-import '../repositories/vehicle_repository.dart';
-import '../services/api_exception.dart';
-import '../widgets/page_header.dart';
+import '../../../../app/theme.dart';
+import '../../../../data/models/vehicle.dart';
+import '../view_models/vehicle_form_view_model.dart';
+import '../../../core/widgets/page_header.dart';
 
 /// Screen for registering a new fleet vehicle or editing an existing one.
 class VehicleFormScreen extends StatefulWidget {
   final String? vehicleId;
+  final VehicleFormViewModel viewModel;
 
-  const VehicleFormScreen({super.key, this.vehicleId});
+  const VehicleFormScreen({
+    super.key,
+    this.vehicleId,
+    required this.viewModel,
+  });
 
   bool get isEditing => vehicleId != null;
 
@@ -29,11 +33,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   final _modelController = TextEditingController();
   VehicleStatus _selectedStatus = VehicleStatus.active;
 
-  bool _loadingExisting = false;
-  String? _loadError;
-  bool _saving = false;
-  String? _formError;
-  Map<String, String> _serverErrors = {};
+  VehicleFormViewModel get _viewModel => widget.viewModel;
 
   @override
   void initState() {
@@ -42,34 +42,14 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   }
 
   Future<void> _loadExisting() async {
-    final id = int.tryParse(widget.vehicleId!);
-    if (id == null) {
-      setState(() => _loadError = 'Invalid vehicle id.');
-      return;
-    }
-    setState(() {
-      _loadingExisting = true;
-      _loadError = null;
-    });
-    try {
-      final v = await vehicleRepository.getVehicle(id);
-      if (!mounted) return;
-      setState(() {
-        _vehicleNumberController.text = v.vehicleNumber;
-        _companyController.text = v.company;
-        _typeController.text = v.type;
-        _brandController.text = v.brand;
-        _modelController.text = v.model;
-        _selectedStatus = v.status;
-        _loadingExisting = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loadingExisting = false;
-        _loadError = e.toString();
-      });
-    }
+    final v = await _viewModel.loadVehicle(widget.vehicleId);
+    if (!mounted || v == null) return;
+    _vehicleNumberController.text = v.vehicleNumber;
+    _companyController.text = v.company;
+    _typeController.text = v.type;
+    _brandController.text = v.brand;
+    _modelController.text = v.model;
+    setState(() => _selectedStatus = v.status);
   }
 
   @override
@@ -83,10 +63,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   }
 
   Future<void> _saveVehicle() async {
-    setState(() {
-      _serverErrors = {};
-      _formError = null;
-    });
+    _viewModel.clearErrors();
     if (!_formKey.currentState!.validate()) return;
 
     final vehicle = Vehicle(
@@ -99,14 +76,14 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       status: _selectedStatus,
     );
 
-    setState(() => _saving = true);
+    final saved = await _viewModel.saveVehicle(
+      isEditing: widget.isEditing,
+      vehicle: vehicle,
+    );
 
-    try {
-      final saved = widget.isEditing
-          ? await vehicleRepository.updateVehicle(vehicle)
-          : await vehicleRepository.createVehicle(vehicle);
+    if (!mounted) return;
 
-      if (!mounted) return;
+    if (saved != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -119,21 +96,11 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
         ),
       );
       context.go('/vehicles');
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _serverErrors = e.fieldErrorStrings;
-        // 400 shows messages under the fields; 409/404/network show a banner.
-        _formError = _serverErrors.isEmpty ? e.message : null;
-      });
-      if (_serverErrors.isNotEmpty) _formKey.currentState!.validate();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _formError = e.toString();
-      });
+      return;
+    }
+
+    if (_viewModel.serverErrors.isNotEmpty) {
+      _formKey.currentState!.validate();
     }
   }
 
@@ -147,7 +114,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   }) {
     return TextFormField(
       controller: controller,
-      enabled: !_saving,
+      enabled: !_viewModel.isSaving,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
@@ -155,7 +122,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       ),
       validator: (val) {
         if (val == null || val.trim().isEmpty) return requiredMessage;
-        return _serverErrors[fieldKey];
+        return _viewModel.serverErrors[fieldKey];
       },
     );
   }
@@ -213,19 +180,19 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
   }
 
   Widget _buildBody() {
-    if (_loadingExisting) {
+    if (_viewModel.isLoadingExisting) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 64),
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
-    if (_loadError != null) {
+    if (_viewModel.loadError != null) {
       return Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           children: [
-            _errorBanner(_loadError!),
+            _errorBanner(_viewModel.loadError!),
             OutlinedButton.icon(
               onPressed: _loadExisting,
               icon: const Icon(Icons.refresh, size: 18),
@@ -258,7 +225,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
             ),
             const SizedBox(height: 24),
 
-            if (_formError != null) _errorBanner(_formError!),
+            if (_viewModel.formError != null) _errorBanner(_viewModel.formError!),
 
             _responsiveRow([
               _field(
@@ -322,7 +289,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                     child: Text(status.label),
                   );
                 }).toList(),
-                onChanged: _saving
+                onChanged: _viewModel.isSaving
                     ? null
                     : (newStatus) {
                         if (newStatus != null) {
@@ -337,13 +304,14 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 OutlinedButton(
-                  onPressed: _saving ? null : () => context.go('/vehicles'),
+                  onPressed:
+                      _viewModel.isSaving ? null : () => context.go('/vehicles'),
                   child: const Text('Cancel'),
                 ),
                 const SizedBox(width: 16),
                 FilledButton.icon(
-                  onPressed: _saving ? null : _saveVehicle,
-                  icon: _saving
+                  onPressed: _viewModel.isSaving ? null : _saveVehicle,
+                  icon: _viewModel.isSaving
                       ? const SizedBox(
                           width: 18,
                           height: 18,
@@ -372,19 +340,24 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
         ? 'Update company vehicle specifications and operational status.'
         : 'Enter vehicle details to add it to the corporate fleet directory.';
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppTheme.pagePadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            title: titleText,
-            subtitle: subtitleText,
-            onBack: () => context.go('/vehicles'),
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(AppTheme.pagePadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHeader(
+                title: titleText,
+                subtitle: subtitleText,
+                onBack: () => context.go('/vehicles'),
+              ),
+              Card(child: _buildBody()),
+            ],
           ),
-          Card(child: _buildBody()),
-        ],
-      ),
+        );
+      },
     );
   }
 }

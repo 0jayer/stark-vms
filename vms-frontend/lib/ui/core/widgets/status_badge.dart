@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../app/theme.dart';
-import '../models/vehicle.dart';
+import '../../../app/theme.dart';
+import '../../../data/models/vehicle.dart';
 
 /// Clean status pill badge adhering to Stark Group design rules:
 /// Green ONLY for active/success states, neutral for inactive, corporate for maintenance.

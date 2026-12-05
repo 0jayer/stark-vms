@@ -1,33 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../app/theme.dart';
-import '../services/api_exception.dart';
-import '../models/vehicle.dart';
-import '../repositories/vehicle_repository.dart';
-import '../widgets/confirm_delete_dialog.dart';
-import '../widgets/page_header.dart';
-import '../widgets/status_badge.dart';
+import '../../../../app/theme.dart';
+import '../../../../data/models/vehicle.dart';
+import '../view_models/vehicle_list_view_model.dart';
+import '../../../core/widgets/confirm_delete_dialog.dart';
+import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/status_badge.dart';
 
 /// Screen displaying the list of all company fleet vehicles loaded from the backend.
 class VehicleListScreen extends StatefulWidget {
-  const VehicleListScreen({super.key});
+  const VehicleListScreen({super.key, required this.viewModel});
+
+  final VehicleListViewModel viewModel;
 
   @override
   State<VehicleListScreen> createState() => _VehicleListScreenState();
 }
 
 class _VehicleListScreenState extends State<VehicleListScreen> {
+  VehicleListViewModel get _viewModel => widget.viewModel;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _loadVehicles();
+      if (mounted) _viewModel.loadVehicles();
     });
-  }
-
-  void _loadVehicles() {
-    vehicleRepository.getVehicles().catchError((_) => <Vehicle>[]);
   }
 
   Future<void> _handleDelete(BuildContext context, Vehicle vehicle) async {
@@ -38,28 +37,20 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
 
     if (confirmed != true || !context.mounted) return;
 
-    try {
-      await vehicleRepository.deleteVehicle(vehicle.id);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Vehicle "${vehicle.vehicleNumber}" removed successfully',
-          ),
-          backgroundColor: AppTheme.deepBlue,
-          behavior: SnackBarBehavior.floating,
+    final errorMessage = await _viewModel.deleteVehicle(vehicle.id);
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          errorMessage ??
+              'Vehicle "${vehicle.vehicleNumber}" removed successfully',
         ),
-      );
-    } on ApiException catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message),
-          backgroundColor: AppTheme.errorRed,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+        backgroundColor:
+            errorMessage != null ? AppTheme.errorRed : AppTheme.deepBlue,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Widget _buildContent(
@@ -109,7 +100,7 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
               ),
               const SizedBox(height: 20),
               OutlinedButton.icon(
-                onPressed: _loadVehicles,
+                onPressed: _viewModel.loadVehicles,
                 icon: const Icon(Icons.refresh, size: 18),
                 label: const Text('Retry'),
               ),
@@ -223,11 +214,11 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: vehicleRepository,
+      listenable: _viewModel,
       builder: (context, _) {
-        final isLoading = vehicleRepository.isLoading;
-        final errorMessage = vehicleRepository.errorMessage;
-        final vehicles = vehicleRepository.vehicles;
+        final isLoading = _viewModel.isLoading;
+        final errorMessage = _viewModel.errorMessage;
+        final vehicles = _viewModel.vehicles;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(AppTheme.pagePadding),

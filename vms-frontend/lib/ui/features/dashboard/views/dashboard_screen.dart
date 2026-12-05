@@ -1,38 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../app/theme.dart';
-import '../models/vehicle.dart';
-import '../repositories/vehicle_repository.dart';
-import '../widgets/page_header.dart';
-import '../widgets/status_badge.dart';
+import '../../../../app/theme.dart';
+import '../view_models/dashboard_view_model.dart';
+import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/status_badge.dart';
 
 /// Dashboard overview displaying fleet statistics and recently added vehicles from the backend.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, required this.viewModel});
+
+  final DashboardViewModel viewModel;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  DashboardViewModel get _viewModel => widget.viewModel;
+
   @override
   void initState() {
     super.initState();
-    _loadVehicles();
-  }
-
-  void _loadVehicles() {
-    vehicleRepository.getVehicles().catchError((_) => <Vehicle>[]);
+    _viewModel.loadVehicles();
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: vehicleRepository,
+      listenable: _viewModel,
       builder: (context, _) {
-        final isLoading = vehicleRepository.isLoading;
-        final errorMessage = vehicleRepository.errorMessage;
-        final vehicles = vehicleRepository.vehicles;
+        final isLoading = _viewModel.isLoading;
+        final errorMessage = _viewModel.errorMessage;
+        final vehicles = _viewModel.vehicles;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(AppTheme.pagePadding),
@@ -98,7 +97,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           const SizedBox(height: 20),
                           OutlinedButton.icon(
-                            onPressed: _loadVehicles,
+                            onPressed: _viewModel.loadVehicles,
                             icon: const Icon(Icons.refresh, size: 18),
                             label: const Text('Retry'),
                           ),
@@ -108,7 +107,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 )
               else
-                _buildDashboardContent(context, vehicles),
+                _buildDashboardContent(context),
             ],
           ),
         );
@@ -116,16 +115,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildDashboardContent(BuildContext context, List<Vehicle> vehicles) {
-    final totalCount = vehicles.length;
-    final activeCount = vehicles.where((v) => v.status == VehicleStatus.active).length;
-    final maintenanceCount =
-        vehicles.where((v) => v.status == VehicleStatus.maintenance).length;
-    final inactiveCount =
-        vehicles.where((v) => v.status == VehicleStatus.inactive).length;
-
-    // Show up to the 5 most recently added vehicles
-    final recentVehicles = vehicles.reversed.take(5).toList();
+  Widget _buildDashboardContent(BuildContext context) {
+    final totalCount = _viewModel.totalCount;
+    final activeCount = _viewModel.activeCount;
+    final maintenanceCount = _viewModel.maintenanceCount;
+    final inactiveCount = _viewModel.inactiveCount;
+    final recentVehicles = _viewModel.recentVehicles;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

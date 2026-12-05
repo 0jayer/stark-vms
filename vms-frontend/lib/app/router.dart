@@ -1,14 +1,15 @@
 import 'package:go_router/go_router.dart';
-import '../screens/dashboard_screen.dart';
-import '../screens/login_screen.dart';
-import '../screens/shell_screen.dart';
-import '../screens/vehicle_form_screen.dart';
-import '../screens/vehicle_list_screen.dart';
-import '../services/auth_session.dart';
+import '../ui/features/dashboard/views/dashboard_screen.dart';
+import '../ui/features/auth/views/login_screen.dart';
+import '../ui/features/shell/views/shell_screen.dart';
+import '../ui/features/vehicles/views/vehicle_form_screen.dart';
+import '../ui/features/vehicles/views/vehicle_list_screen.dart';
+import 'dependencies.dart';
 
-/// Creates the GoRouter configuration for the VMS app using [authState]
-/// for route guards and reactive redirects.
-GoRouter createRouter(AuthStateListenable authState) {
+/// Creates the GoRouter configuration for the VMS app using [dependencies]
+/// for route guards, reactive redirects, and ViewModel injection.
+GoRouter createRouter(AppDependencies dependencies) {
+  final authState = dependencies.authSession;
   return GoRouter(
     initialLocation: '/login',
     refreshListenable: authState,
@@ -29,28 +30,41 @@ GoRouter createRouter(AuthStateListenable authState) {
     routes: [
       GoRoute(
         path: '/login',
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) =>
+            LoginScreen(viewModel: dependencies.createLoginViewModel()),
       ),
       ShellRoute(
-        builder: (context, state, child) => ShellScreen(child: child),
+        builder: (context, state, child) => ShellScreen(
+          onLogout: dependencies.authService.logout,
+          child: child,
+        ),
         routes: [
           GoRoute(
             path: '/dashboard',
-            builder: (context, state) => const DashboardScreen(),
+            builder: (context, state) => DashboardScreen(
+              viewModel: dependencies.createDashboardViewModel(),
+            ),
           ),
           GoRoute(
             path: '/vehicles',
-            builder: (context, state) => const VehicleListScreen(),
+            builder: (context, state) => VehicleListScreen(
+              viewModel: dependencies.createVehicleListViewModel(),
+            ),
             routes: [
               GoRoute(
                 path: 'new',
-                builder: (context, state) => const VehicleFormScreen(),
+                builder: (context, state) => VehicleFormScreen(
+                  viewModel: dependencies.createVehicleFormViewModel(),
+                ),
               ),
               GoRoute(
                 path: 'edit/:id',
                 builder: (context, state) {
                   final id = state.pathParameters['id'];
-                  return VehicleFormScreen(vehicleId: id);
+                  return VehicleFormScreen(
+                    vehicleId: id,
+                    viewModel: dependencies.createVehicleFormViewModel(),
+                  );
                 },
               ),
             ],
@@ -60,6 +74,3 @@ GoRouter createRouter(AuthStateListenable authState) {
     ],
   );
 }
-
-/// Default GoRouter instance for the VMS app.
-final GoRouter appRouter = createRouter(AuthSession.instance);

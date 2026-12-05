@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../app/theme.dart';
+import '../../../app/theme.dart';
 
 /// Displays a confirmation dialog before deleting a vehicle.
 /// Uses red styling specifically for the destructive delete action.

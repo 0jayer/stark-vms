@@ -23,8 +23,6 @@ abstract interface class SessionStore {
 /// signed in. The password is never stored; only the token and its expiry.
 class AuthSession extends ChangeNotifier
     implements AuthStateListenable, TokenProvider, SessionStore {
-  static final AuthSession instance = AuthSession();
-
   AuthSession({Future<SharedPreferences> Function()? prefsProvider})
     : _prefsProvider = prefsProvider ?? SharedPreferences.getInstance;
 

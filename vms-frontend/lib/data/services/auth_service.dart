@@ -6,9 +6,7 @@ class AuthService {
   final ApiClient _client;
   final SessionStore _session;
 
-  AuthService({ApiClient? client, SessionStore? session})
-    : _client = client ?? ApiClient(),
-      _session = session ?? AuthSession.instance;
+  AuthService({required this._client, required this._session});
 
   /// Throws ApiException on 400/401/network errors.
   Future<void> login(String username, String password) async {
@@ -25,5 +23,3 @@ class AuthService {
 
   Future<void> logout() => _session.clear();
 }
-
-final authService = AuthService();

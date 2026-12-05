@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
-import '../app/config.dart';
+import '../../app/config.dart';
 import 'api_exception.dart';
 import 'auth_session.dart';
 
@@ -11,7 +11,7 @@ class ApiClient {
   final String baseUrl;
   final http.Client _httpClient;
   final Duration timeout;
-  final TokenProvider _tokenProvider;
+  final TokenProvider? _tokenProvider;
 
   ApiClient({
     AppConfig? config,
@@ -32,16 +32,15 @@ class ApiClient {
     String? baseUrl,
     http.Client? httpClient,
     Duration? timeout,
-    TokenProvider? tokenProvider,
+    this._tokenProvider,
   }) : baseUrl = baseUrl != null
            ? AppConfig.normalizeBaseUrl(baseUrl)
            : config.apiBaseUrl,
        _httpClient = httpClient ?? http.Client(),
-       timeout = timeout ?? config.requestTimeout,
-       _tokenProvider = tokenProvider ?? AuthSession.instance;
+       timeout = timeout ?? config.requestTimeout;
 
   Map<String, String> get _headers {
-    final token = _tokenProvider.token;
+    final token = _tokenProvider?.token;
     return {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
@@ -99,7 +98,7 @@ class ApiClient {
     // Expired or invalid token on a protected call: drop the session so the
     // router sends the user back to the login screen.
     if (statusCode == 401 && !path.startsWith('/api/auth/')) {
-      _tokenProvider.clear();
+      _tokenProvider?.clear();
     }
 
     if (decoded is Map<String, dynamic>) {

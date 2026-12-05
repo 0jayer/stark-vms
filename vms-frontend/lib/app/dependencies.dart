@@ -1,0 +1,50 @@
+import '../data/repositories/vehicle_repository.dart';
+import '../data/services/api_client.dart';
+import '../data/services/auth_service.dart';
+import '../data/services/auth_session.dart';
+import '../ui/features/auth/view_models/login_view_model.dart';
+import '../ui/features/dashboard/view_models/dashboard_view_model.dart';
+import '../ui/features/vehicles/view_models/vehicle_form_view_model.dart';
+import '../ui/features/vehicles/view_models/vehicle_list_view_model.dart';
+import 'config.dart';
+
+/// Application-wide dependency container wiring data services, repositories,
+/// and ViewModel factories.
+class AppDependencies {
+  AppDependencies({
+    AppConfig? config,
+    AuthSession? authSession,
+    ApiClient? apiClient,
+    AuthService? authService,
+    VehicleRepository? vehicleRepository,
+  }) : config = config ?? AppConfig.fromEnvironment(),
+       authSession = authSession ?? AuthSession() {
+    this.apiClient =
+        apiClient ??
+        ApiClient(config: this.config, tokenProvider: this.authSession);
+    this.authService =
+        authService ??
+        AuthService(client: this.apiClient, session: this.authSession);
+    this.vehicleRepository =
+        vehicleRepository ?? VehicleRepository(apiClient: this.apiClient);
+  }
+
+  final AppConfig config;
+  final AuthSession authSession;
+  late final ApiClient apiClient;
+  late final AuthService authService;
+  late final VehicleRepository vehicleRepository;
+
+  LoginViewModel createLoginViewModel() =>
+      LoginViewModel(authService: authService);
+
+  DashboardViewModel createDashboardViewModel() =>
+      DashboardViewModel(vehicleRepository: vehicleRepository);
+
+  VehicleListViewModel createVehicleListViewModel() =>
+      VehicleListViewModel(vehicleRepository: vehicleRepository);
+
+  VehicleFormViewModel createVehicleFormViewModel() =>
+      VehicleFormViewModel(vehicleRepository: vehicleRepository);
+}
+

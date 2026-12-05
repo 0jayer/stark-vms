@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../app/theme.dart';
+import '../../../app/theme.dart';
 
 /// Uniform page header ensuring consistent alignment, title hierarchy,
 /// and primary action visibility across all pages.

@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
-import '../app/theme.dart';
-import '../widgets/sidebar.dart';
+import '../../../../app/theme.dart';
+import '../../../core/widgets/sidebar.dart';
 
 /// The top-level application shell for authenticated users.
 /// Desktop-first layout with persistent sidebar and responsive main content area.
 class ShellScreen extends StatelessWidget {
   final Widget child;
+  final Future<void> Function() onLogout;
 
   const ShellScreen({
     super.key,
     required this.child,
+    required this.onLogout,
   });
 
   @override
@@ -19,7 +21,7 @@ class ShellScreen extends StatelessWidget {
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Sidebar(),
+          Sidebar(onLogout: onLogout),
           Expanded(
             child: SafeArea(
               child: child,

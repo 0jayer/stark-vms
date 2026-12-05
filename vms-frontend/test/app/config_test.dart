@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vms_frontend/app/config.dart';
-import 'package:vms_frontend/services/api_client.dart';
+import 'package:vms_frontend/data/services/api_client.dart';
 
 void main() {
   group('AppConfig', () {

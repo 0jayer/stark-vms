@@ -4,10 +4,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vms_frontend/app/config.dart';
-import 'package:vms_frontend/services/api_client.dart';
-import 'package:vms_frontend/services/api_exception.dart';
-import 'package:vms_frontend/services/auth_service.dart';
-import 'package:vms_frontend/services/auth_session.dart';
+import 'package:vms_frontend/data/services/api_client.dart';
+import 'package:vms_frontend/data/services/api_exception.dart';
+import 'package:vms_frontend/data/services/auth_service.dart';
+import 'package:vms_frontend/data/services/auth_session.dart';
 
 class _FakeTokenProvider implements TokenProvider {
   String? _token;

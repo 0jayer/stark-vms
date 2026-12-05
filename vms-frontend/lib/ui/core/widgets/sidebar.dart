@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../app/theme.dart';
-import '../services/auth_service.dart';
+import '../../../app/theme.dart';
 
 /// Desktop navigation sidebar adhering to Stark Group corporate standards.
 class Sidebar extends StatelessWidget {
-  const Sidebar({super.key});
+  const Sidebar({super.key, required this.onLogout});
+
+  final Future<void> Function() onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +104,7 @@ class Sidebar extends StatelessWidget {
                     ),
                     onPressed: () async {
                       // Clearing the session makes the router redirect to /login.
-                      await authService.logout();
+                      await onLogout();
                     },
                     icon: const Icon(Icons.logout, size: 18),
                     label: const Text(
