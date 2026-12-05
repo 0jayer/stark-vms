@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../../app/config.dart';
 import 'api_exception.dart';
@@ -62,6 +63,53 @@ class ApiClient {
 
   Future<dynamic> delete(String path) =>
       _send(path, () => _httpClient.delete(_uri(path), headers: _headers));
+
+  Future<dynamic> postMultipart(
+    String path, {
+    required Map<String, String> fields,
+    required String fileField,
+    required List<int> fileBytes,
+    required String fileName,
+  }) => _send(path, () async {
+    final request = http.MultipartRequest('POST', _uri(path));
+    final token = _tokenProvider?.token;
+    request.headers['Accept'] = 'application/json';
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    request.fields.addAll(fields);
+    request.files.add(
+      http.MultipartFile.fromBytes(fileField, fileBytes, filename: fileName),
+    );
+    final streamed = await _httpClient.send(request);
+    return http.Response.fromStream(streamed);
+  });
+
+  Future<Uint8List> getBytes(String path) async {
+    try {
+      final token = _tokenProvider?.token;
+      final headers = <String, String>{
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+      final response = await _httpClient
+          .get(_uri(path), headers: headers)
+          .timeout(timeout);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return response.bodyBytes;
+      }
+      _processResponse(path, response);
+      return Uint8List(0);
+    } on TimeoutException {
+      throw ApiException.timeout();
+    } on SocketException catch (e) {
+      throw ApiException.unreachable(e);
+    } on http.ClientException catch (e) {
+      throw ApiException.unreachable(e);
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException.unreachable(e);
+    }
+  }
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 

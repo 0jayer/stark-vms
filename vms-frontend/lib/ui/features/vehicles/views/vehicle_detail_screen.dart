@@ -1,9 +1,11 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../data/models/maintenance_record.dart';
 import '../../../../data/models/vehicle.dart';
+import '../../../../data/models/vehicle_document.dart';
 import '../../../core/widgets/confirm_delete_dialog.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/status_badge.dart';
@@ -78,6 +80,267 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
         content: Text(err ?? 'Maintenance record deleted'),
         backgroundColor: err != null ? AppTheme.errorRed : AppTheme.deepBlue,
         behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _openUploadDocumentDialog() async {
+    _viewModel.clearDocumentErrors();
+    final uploaded = await showDialog<VehicleDocument>(
+      context: context,
+      builder: (_) => _UploadDocumentDialog(viewModel: _viewModel),
+    );
+
+    if (uploaded == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Document "${uploaded.fileName}" uploaded'),
+        backgroundColor: AppTheme.deepBlue,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _handleDownloadDocument(VehicleDocument doc) async {
+    try {
+      final bytes = await _viewModel.downloadDocumentBytes(doc.id);
+      await FilePicker.saveFile(
+        dialogTitle: 'Save Document',
+        fileName: doc.fileName,
+        bytes: bytes,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Download failed: $e'),
+          backgroundColor: AppTheme.errorRed,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleDeleteDocument(VehicleDocument doc) async {
+    final confirmed = await showConfirmDeleteEntityDialog(
+      context: context,
+      message:
+          'Are you sure you want to delete "${doc.fileName}" (${doc.documentType.label})?',
+      confirmLabel: 'Delete Document',
+    );
+    if (confirmed != true || !mounted) return;
+
+    final err = await _viewModel.deleteDocument(doc.id);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(err ?? 'Document deleted'),
+        backgroundColor: err != null ? AppTheme.errorRed : AppTheme.deepBlue,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _expiryBadge(DocumentExpiryStatus status) {
+    final (Color bg, Color fg) = switch (status) {
+      DocumentExpiryStatus.expired => (
+        AppTheme.errorRedBg,
+        AppTheme.errorRed,
+      ),
+      DocumentExpiryStatus.expiringSoon => (
+        const Color(0xFFFEF3C7),
+        const Color(0xFFD97706),
+      ),
+      DocumentExpiryStatus.valid => (
+        AppTheme.successGreenBg,
+        AppTheme.successGreen,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        status.label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: fg,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDocumentsSection(List<VehicleDocument> docs) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Vehicle Documents',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.deepBlue,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${docs.length} document(s) on file',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                FilledButton.icon(
+                  onPressed: _openUploadDocumentDialog,
+                  icon: const Icon(Icons.upload_file_outlined, size: 18),
+                  label: const Text('Upload Document'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            if (docs.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.description_outlined,
+                        size: 40,
+                        color: AppTheme.textMuted,
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        'No documents uploaded yet',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.deepBlue,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Upload Registration, Tax Token, Insurance, or Fitness Certificate.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                      child: DataTable(
+                        columns: const [
+                          DataColumn(label: Text('Type')),
+                          DataColumn(label: Text('File / Title')),
+                          DataColumn(label: Text('Expiry Date')),
+                          DataColumn(label: Text('Status')),
+                          DataColumn(label: Text('Actions')),
+                        ],
+                        rows: docs.map((d) {
+                          return DataRow(
+                            cells: [
+                              DataCell(
+                                Text(
+                                  d.documentType.label,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.deepBlue,
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      d.title?.isNotEmpty == true
+                                          ? d.title!
+                                          : d.fileName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    if (d.title?.isNotEmpty == true)
+                                      Text(
+                                        d.fileName,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppTheme.textMuted,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              DataCell(
+                                Text(VehicleDocument.formatDate(d.expiryDate)),
+                              ),
+                              DataCell(_expiryBadge(d.expiryStatus)),
+                              DataCell(
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.download_outlined,
+                                        size: 18,
+                                        color: AppTheme.corporateBlue,
+                                      ),
+                                      tooltip: 'Download document',
+                                      onPressed: () =>
+                                          _handleDownloadDocument(d),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        size: 18,
+                                        color: AppTheme.errorRed,
+                                      ),
+                                      tooltip: 'Delete document',
+                                      onPressed: () => _handleDeleteDocument(d),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -359,6 +622,8 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               else if (v != null) ...[
                 _buildVehicleOverview(v),
                 const SizedBox(height: 20),
+                _buildDocumentsSection(_viewModel.documents),
+                const SizedBox(height: 20),
                 _buildMaintenanceSection(_viewModel.records),
               ],
             ],
@@ -606,6 +871,225 @@ class _MaintenanceRecordDialogState extends State<_MaintenanceRecordDialog> {
                       ),
                     )
                   : Text(_isEditing ? 'Save Changes' : 'Add Record'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _UploadDocumentDialog extends StatefulWidget {
+  const _UploadDocumentDialog({required this.viewModel});
+
+  final VehicleDetailViewModel viewModel;
+
+  @override
+  State<_UploadDocumentDialog> createState() => _UploadDocumentDialogState();
+}
+
+class _UploadDocumentDialogState extends State<_UploadDocumentDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  late final TextEditingController _expiryController;
+
+  DocumentType _selectedType = DocumentType.registration;
+  DateTime _selectedExpiry = DateTime.now().add(const Duration(days: 365));
+  String? _fileName;
+  List<int>? _fileBytes;
+  String? _fileError;
+
+  @override
+  void initState() {
+    super.initState();
+    _expiryController = TextEditingController(
+      text: VehicleDocument.formatDate(_selectedExpiry),
+    );
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _expiryController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickExpiryDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedExpiry,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 30),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedExpiry = picked;
+      _expiryController.text = VehicleDocument.formatDate(picked);
+    });
+  }
+
+  Future<void> _pickFile() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
+    );
+    if (files.isEmpty || !mounted) return;
+    final file = files.first;
+    final bytes = await file.xFile.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _fileName = file.name;
+      _fileBytes = bytes;
+      _fileError = null;
+    });
+  }
+
+  Future<void> _submit() async {
+    widget.viewModel.clearDocumentErrors();
+    if (!_formKey.currentState!.validate()) return;
+    if (_fileBytes == null || _fileName == null) {
+      setState(() => _fileError = 'Please select a file (PDF, PNG, JPG, WEBP)');
+      return;
+    }
+
+    final uploaded = await widget.viewModel.uploadDocument(
+      documentType: _selectedType,
+      expiryDate: _selectedExpiry,
+      title: _titleController.text.trim(),
+      fileBytes: _fileBytes!,
+      fileName: _fileName!,
+    );
+
+    if (!mounted) return;
+    if (uploaded != null) {
+      Navigator.of(context).pop(uploaded);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.viewModel,
+      builder: (context, _) {
+        final uploading = widget.viewModel.isUploadingDocument;
+
+        return AlertDialog(
+          title: const Text(
+            'Upload Vehicle Document',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: AppTheme.deepBlue,
+            ),
+          ),
+          content: SizedBox(
+            width: 460,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.viewModel.documentFormError != null) ...[
+                      Text(
+                        widget.viewModel.documentFormError!,
+                        style: const TextStyle(
+                          color: AppTheme.errorRed,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    DropdownButtonFormField<DocumentType>(
+                      initialValue: _selectedType,
+                      decoration: const InputDecoration(
+                        labelText: 'Document Type *',
+                        prefixIcon: Icon(Icons.category_outlined, size: 20),
+                      ),
+                      items: DocumentType.values
+                          .map(
+                            (t) => DropdownMenuItem(
+                              value: t,
+                              child: Text(t.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: uploading
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                setState(() => _selectedType = val);
+                              }
+                            },
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _expiryController,
+                      readOnly: true,
+                      enabled: !uploading,
+                      onTap: uploading ? null : _pickExpiryDate,
+                      decoration: const InputDecoration(
+                        labelText: 'Expiry Date *',
+                        prefixIcon: Icon(
+                          Icons.calendar_today_outlined,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _titleController,
+                      enabled: !uploading,
+                      maxLength: 150,
+                      decoration: const InputDecoration(
+                        labelText: 'Title (optional)',
+                        hintText: 'e.g. 2026 Comprehensive Insurance',
+                        prefixIcon: Icon(Icons.title_outlined, size: 20),
+                        counterText: '',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: uploading ? null : _pickFile,
+                      icon: const Icon(Icons.attach_file, size: 18),
+                      label: Text(
+                        _fileName ?? 'Choose File (PDF, PNG, JPG, WEBP)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (_fileError != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _fileError!,
+                        style: const TextStyle(
+                          color: AppTheme.errorRed,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: uploading ? null : () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: uploading ? null : _submit,
+              child: uploading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Upload'),
             ),
           ],
         );

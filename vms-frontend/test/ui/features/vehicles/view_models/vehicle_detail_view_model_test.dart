@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vms_frontend/data/models/maintenance_record.dart';
 import 'package:vms_frontend/data/models/vehicle.dart';
+import 'package:vms_frontend/data/models/vehicle_document.dart';
 import 'package:vms_frontend/data/repositories/maintenance_repository.dart';
+import 'package:vms_frontend/data/repositories/vehicle_document_repository.dart';
 import 'package:vms_frontend/data/repositories/vehicle_repository.dart';
 import 'package:vms_frontend/data/services/api_exception.dart';
 import 'package:vms_frontend/ui/features/vehicles/view_models/vehicle_detail_view_model.dart';
@@ -48,6 +52,46 @@ class _FakeMaintenanceRepository extends MaintenanceRepository {
   }
 }
 
+class _FakeDocumentRepository extends VehicleDocumentRepository {
+  List<VehicleDocument> docsToReturn = [];
+  Object? uploadError;
+  Uint8List bytesToReturn = Uint8List.fromList([1, 2, 3]);
+
+  @override
+  Future<List<VehicleDocument>> getByVehicle(int vehicleId) async =>
+      docsToReturn;
+
+  @override
+  Future<VehicleDocument> uploadDocument({
+    required int vehicleId,
+    required DocumentType documentType,
+    required DateTime expiryDate,
+    String? title,
+    required List<int> fileBytes,
+    required String fileName,
+  }) async {
+    if (uploadError != null) throw uploadError!;
+    return VehicleDocument(
+      id: 77,
+      vehicleId: vehicleId,
+      vehicleNumber: 'STK-V-1',
+      documentType: documentType,
+      title: title,
+      fileName: fileName,
+      contentType: 'application/pdf',
+      fileSize: fileBytes.length,
+      expiryDate: expiryDate,
+      expiryStatus: DocumentExpiryStatus.valid,
+    );
+  }
+
+  @override
+  Future<Uint8List> downloadDocumentBytes(int id) async => bytesToReturn;
+
+  @override
+  Future<void> deleteDocument(int id) async {}
+}
+
 Vehicle _sampleVehicle() => const Vehicle(
   id: 1,
   vehicleNumber: 'STK-V-1',
@@ -71,14 +115,17 @@ MaintenanceRecord _sampleRecord(int id, {double cost = 100.0}) =>
 void main() {
   late _FakeVehicleRepository vehicleRepo;
   late _FakeMaintenanceRepository maintenanceRepo;
+  late _FakeDocumentRepository documentRepo;
   late VehicleDetailViewModel vm;
 
   setUp(() {
     vehicleRepo = _FakeVehicleRepository()..vehicleToReturn = _sampleVehicle();
     maintenanceRepo = _FakeMaintenanceRepository();
+    documentRepo = _FakeDocumentRepository();
     vm = VehicleDetailViewModel(
       vehicleRepository: vehicleRepo,
       maintenanceRepository: maintenanceRepo,
+      documentRepository: documentRepo,
     );
   });
 
@@ -150,6 +197,45 @@ void main() {
 
       expect(err, isNull);
       expect(vm.records.map((r) => r.id), [2]);
+    });
+
+    test('uploadDocument, downloadDocumentBytes, and deleteDocument manage documents', () async {
+      await vm.loadDetails('1');
+
+      final uploaded = await vm.uploadDocument(
+        documentType: DocumentType.insurance,
+        expiryDate: DateTime(2027, 5, 1),
+        title: 'Policy',
+        fileBytes: [1, 2, 3],
+        fileName: 'policy.pdf',
+      );
+      expect(uploaded?.id, 77);
+      expect(vm.documents, hasLength(1));
+
+      final bytes = await vm.downloadDocumentBytes(77);
+      expect(bytes, Uint8List.fromList([1, 2, 3]));
+
+      final err = await vm.deleteDocument(77);
+      expect(err, isNull);
+      expect(vm.documents, isEmpty);
+    });
+
+    test('uploadDocument sets documentFormError on ApiException', () async {
+      await vm.loadDetails('1');
+      documentRepo.uploadError = const ApiException(
+        message: 'Only PDF, PNG, JPG, and WEBP files are allowed',
+        statusCode: 400,
+      );
+
+      final uploaded = await vm.uploadDocument(
+        documentType: DocumentType.other,
+        expiryDate: DateTime(2027, 5, 1),
+        fileBytes: [1],
+        fileName: 'bad.exe',
+      );
+
+      expect(uploaded, isNull);
+      expect(vm.documentFormError, 'Only PDF, PNG, JPG, and WEBP files are allowed');
     });
   });
 }

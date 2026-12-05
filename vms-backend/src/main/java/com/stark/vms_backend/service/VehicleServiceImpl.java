@@ -11,6 +11,7 @@ import com.stark.vms_backend.exception.DuplicateVehicleNumberException;
 import com.stark.vms_backend.exception.VehicleNotFoundException;
 import com.stark.vms_backend.repository.DriverRepository;
 import com.stark.vms_backend.repository.MaintenanceRecordRepository;
+import com.stark.vms_backend.repository.VehicleDocumentRepository;
 import com.stark.vms_backend.repository.VehicleRepository;
 import com.stark.vms_backend.repository.VehicleSpecifications;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,31 +42,34 @@ public class VehicleServiceImpl implements VehicleService {
     private final VehicleMapper vehicleMapper;
     private final DriverRepository driverRepository;
     private final MaintenanceRecordRepository maintenanceRecordRepository;
+    private final VehicleDocumentRepository vehicleDocumentRepository;
 
     @Autowired
     public VehicleServiceImpl(VehicleRepository vehicleRepository,
                               VehicleNumberNormalizer vehicleNumberNormalizer,
                               VehicleMapper vehicleMapper,
                               DriverRepository driverRepository,
-                              MaintenanceRecordRepository maintenanceRecordRepository) {
+                              MaintenanceRecordRepository maintenanceRecordRepository,
+                              VehicleDocumentRepository vehicleDocumentRepository) {
         this.vehicleRepository = vehicleRepository;
         this.vehicleNumberNormalizer = vehicleNumberNormalizer;
         this.vehicleMapper = vehicleMapper;
         this.driverRepository = driverRepository;
         this.maintenanceRecordRepository = maintenanceRecordRepository;
+        this.vehicleDocumentRepository = vehicleDocumentRepository;
     }
 
     VehicleServiceImpl(VehicleRepository vehicleRepository,
                        VehicleNumberNormalizer vehicleNumberNormalizer,
                        VehicleMapper vehicleMapper,
                        DriverRepository driverRepository) {
-        this(vehicleRepository, vehicleNumberNormalizer, vehicleMapper, driverRepository, null);
+        this(vehicleRepository, vehicleNumberNormalizer, vehicleMapper, driverRepository, null, null);
     }
 
     VehicleServiceImpl(VehicleRepository vehicleRepository,
                        VehicleNumberNormalizer vehicleNumberNormalizer,
                        VehicleMapper vehicleMapper) {
-        this(vehicleRepository, vehicleNumberNormalizer, vehicleMapper, null, null);
+        this(vehicleRepository, vehicleNumberNormalizer, vehicleMapper, null, null, null);
     }
 
     @Override
@@ -158,6 +162,9 @@ public class VehicleServiceImpl implements VehicleService {
         }
         if (maintenanceRecordRepository != null) {
             maintenanceRecordRepository.deleteByVehicleId(id);
+        }
+        if (vehicleDocumentRepository != null) {
+            vehicleDocumentRepository.deleteByVehicleId(id);
         }
         vehicleRepository.deleteById(id);
     }
