@@ -7,6 +7,7 @@ import '../ui/features/auth/views/forgot_password_screen.dart';
 import '../ui/features/auth/views/login_screen.dart';
 import '../ui/features/auth/views/signup_screen.dart';
 import '../ui/features/shell/views/shell_screen.dart';
+import '../ui/features/vehicles/views/vehicle_detail_screen.dart';
 import '../ui/features/vehicles/views/vehicle_form_screen.dart';
 import '../ui/features/vehicles/views/vehicle_list_screen.dart';
 import 'dependencies.dart';
@@ -82,6 +83,16 @@ GoRouter createRouter(AppDependencies dependencies) {
               return VehicleFormScreen(
                 vehicleId: id,
                 viewModel: dependencies.createVehicleFormViewModel(),
+              );
+            },
+          ),
+          GoRoute(
+            path: '/vehicles/:id',
+            builder: (context, state) {
+              final id = state.pathParameters['id'] ?? '';
+              return VehicleDetailScreen(
+                vehicleId: id,
+                viewModel: dependencies.createVehicleDetailViewModel(),
               );
             },
           ),

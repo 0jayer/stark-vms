@@ -432,6 +432,15 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                         children: [
                           IconButton(
                             icon: const Icon(
+                              Icons.visibility_outlined,
+                              size: 18,
+                              color: AppTheme.deepBlue,
+                            ),
+                            tooltip: 'View details & maintenance',
+                            onPressed: () => context.go('/vehicles/${v.id}'),
+                          ),
+                          IconButton(
+                            icon: const Icon(
                               Icons.edit_outlined,
                               size: 18,
                               color: AppTheme.corporateBlue,
