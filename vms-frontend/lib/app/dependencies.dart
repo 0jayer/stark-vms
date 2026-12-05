@@ -2,7 +2,9 @@ import '../data/repositories/vehicle_repository.dart';
 import '../data/services/api_client.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/auth_session.dart';
+import '../ui/features/auth/view_models/forgot_password_view_model.dart';
 import '../ui/features/auth/view_models/login_view_model.dart';
+import '../ui/features/auth/view_models/signup_view_model.dart';
 import '../ui/features/dashboard/view_models/dashboard_view_model.dart';
 import '../ui/features/vehicles/view_models/vehicle_form_view_model.dart';
 import '../ui/features/vehicles/view_models/vehicle_list_view_model.dart';
@@ -37,6 +39,12 @@ class AppDependencies {
 
   LoginViewModel createLoginViewModel() =>
       LoginViewModel(authService: authService);
+
+  SignupViewModel createSignupViewModel() =>
+      SignupViewModel(authService: authService);
+
+  ForgotPasswordViewModel createForgotPasswordViewModel() =>
+      ForgotPasswordViewModel(authService: authService);
 
   DashboardViewModel createDashboardViewModel() =>
       DashboardViewModel(vehicleRepository: vehicleRepository);

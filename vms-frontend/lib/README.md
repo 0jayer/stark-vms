@@ -33,8 +33,8 @@ lib/
 | File | Key Symbols | Purpose |
 |---|---|---|
 | `config.dart` | `AppConfig` | Compile-time config via `--dart-define=API_BASE_URL=...` (defaults to `http://localhost:8080`, `10s` timeout). |
-| `dependencies.dart` | `AppDependencies` | Composition root instantiating `AppConfig`, `AuthSession`, `ApiClient`, `AuthService`, `VehicleRepository`, and ViewModel factories (`createLoginViewModel()`, `createDashboardViewModel()`, `createVehicleListViewModel()`, `createVehicleFormViewModel()`). |
-| `router.dart` | `createRouter(AppDependencies)` | `GoRouter` with `refreshListenable: dependencies.authSession`, auth redirect guard (`/login` <-> `/dashboard`), and `ShellRoute` wrapping `/dashboard`, `/vehicles`, `/vehicles/new`, `/vehicles/edit/:id`. |
+| `dependencies.dart` | `AppDependencies` | Composition root instantiating `AppConfig`, `AuthSession`, `ApiClient`, `AuthService`, `VehicleRepository`, and ViewModel factories (`createLoginViewModel()`, `createSignupViewModel()`, `createForgotPasswordViewModel()`, `createDashboardViewModel()`, `createVehicleListViewModel()`, `createVehicleFormViewModel()`). |
+| `router.dart` | `createRouter(AppDependencies)` | `GoRouter` with `refreshListenable: dependencies.authSession`, auth redirect guard (`/login`, `/signup`, `/forgot-password` <-> `/dashboard`), and `ShellRoute` wrapping `/dashboard`, `/vehicles`, `/vehicles/new`, `/vehicles/edit/:id`. |
 | `theme.dart` | `AppTheme` | Material 3 light theme and Stark Group palette (`deepBlue`, `corporateBlue`, `successGreen` for active/success only, `errorRed` for delete/errors only). |
 
 ### 2. `lib/data/` — Data Layer
@@ -55,7 +55,7 @@ lib/
 | `api_client.dart` | `ApiClient` | `http.Client` wrapper with base URL, timeout, JSON encode/decode, Bearer token injection via optional `TokenProvider`, and automatic `tokenProvider?.clear()` on `401` for non-`/api/auth/` paths. Throws `ApiException`. |
 | `api_exception.dart` | `ApiException` | Typed exception parsing Spring Boot error JSON (`{timestamp, status, error, message, fieldErrors?}`), exposing `fieldErrorStrings`, plus `.unreachable()` and `.timeout()` factories. |
 | `auth_session.dart` | `AuthSession`, `AuthStateListenable`, `TokenProvider`, `SessionStore` | `ChangeNotifier` persisting JWT token & expiry in `SharedPreferences`. Implements segregated interfaces for router guards (`AuthStateListenable`), HTTP client (`TokenProvider`), and login/logout (`SessionStore`). |
-| `auth_service.dart` | `AuthService` | Calls `POST /api/auth/login` via `ApiClient` and persists/clears tokens via `SessionStore` (`login(username, password)`, `logout()`). |
+| `auth_service.dart` | `AuthService` | Calls `/api/auth/login` (persisting JWT via `SessionStore`), `/api/auth/signup` (without auto-login), `/api/auth/forgot-password`, and `/api/auth/reset-password` via `ApiClient`. |
 
 ### 3. `lib/ui/core/widgets/` — Shared UI Components
 | File | Key Symbols | Purpose |
@@ -70,7 +70,9 @@ Each feature keeps **Views** (dumb/UI-only widgets with `TextEditingController`s
 
 | Feature | ViewModel (`view_models/`) | View (`views/`) |
 |---|---|---|
-| `auth/` | `LoginViewModel`: `isSubmitting`, `errorMessage`, `login()`, `clearError()` | `LoginScreen`: form validation, password visibility toggle, `ListenableBuilder` |
+| `auth/` | `LoginViewModel`: `isSubmitting`, `errorMessage`, `login()`, `clearError()` | `LoginScreen`: username/email validation, password toggle, links to `/signup` & `/forgot-password` |
+| `auth/` | `SignupViewModel`: `isSubmitting`, `errorMessage`, `serverErrors`, `signup()`, `clearErrors()` | `SignupScreen`: registration form with confirm password, server `fieldErrors`, and redirect to `/login` on success |
+| `auth/` | `ForgotPasswordViewModel`: `codeSent`, `email`, `requestReset()`, `resetPassword()`, `editEmail()` | `ForgotPasswordScreen`: 2-step email -> 6-digit code + new password flow |
 | `dashboard/` | `DashboardViewModel`: `vehicles`, `isLoading`, `errorMessage`, `totalCount`, `activeCount`, `maintenanceCount`, `inactiveCount`, `recentVehicles`, `loadVehicles()` | `DashboardScreen`: metric cards + recent vehicles table |
 | `shell/` | — | `ShellScreen`: desktop `Row` with `Sidebar(onLogout: ...)` + `SafeArea(child: child)` |
 | `vehicles/` | `VehicleListViewModel`: `vehicles`, `isLoading`, `errorMessage`, `loadVehicles()`, `deleteVehicle(id)` | `VehicleListScreen`: vehicles `DataTable` + delete confirmation snackbar |
@@ -95,5 +97,5 @@ main.dart (AppDependencies)
 ## Conventions for Future Sessions
 - **Adding a new feature:** Create `lib/ui/features/<feature>/{views,view_models}/`, inject repositories/services via constructor into the ViewModel, add a factory method in `AppDependencies`, and wire the route in `lib/app/router.dart`.
 - **No global singletons:** Never add global instances or `static instance` getters in `data/`; pass dependencies from `AppDependencies`.
-- **Verification:** Run `flutter analyze` and `flutter test` from `vms-frontend/` after any change (32 unit/widget tests currently cover `app/`, `data/repositories/`, `data/services/`, `ui/features/**/view_models/`, and `widget_test.dart`).
+- **Verification:** Run `flutter analyze` and `flutter test` from `vms-frontend/` after any change (41 unit/widget tests currently cover `app/`, `data/repositories/`, `data/services/`, `ui/features/**/view_models/`, and `widget_test.dart`).
 

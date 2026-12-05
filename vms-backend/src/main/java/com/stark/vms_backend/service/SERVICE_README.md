@@ -12,7 +12,7 @@ The service layer is organised into three functional clusters:
 
 | Cluster | Interfaces | Implementations / Components |
 |---|---|---|
-| **Auth** | `AuthService`, `TokenService` | `AuthServiceImpl`, `JwtTokenService` |
+| **Auth** | `AuthService`, `TokenService`, `PasswordResetService`, `ResetCodeSender` | `AuthServiceImpl`, `JwtTokenService`, `PasswordResetServiceImpl`, `LoggingResetCodeSender`, `SmtpResetCodeSender` |
 | **Vehicle** | `VehicleService`, `VehicleNumberNormalizer`, `VehicleMapper` | `VehicleServiceImpl`, `DefaultVehicleNumberNormalizer`, `DefaultVehicleMapper` |
 | **Health** | `HealthCheck`, `HealthService` | `DatabaseHealthCheck`, `HealthServiceImpl` |
 
@@ -86,6 +86,20 @@ The service layer is organised into three functional clusters:
 **`getExpiresIn()`:** returns `expirationMinutes * 60` (seconds)  
 **SOLID:** SRP — only JWT concerns; expiry config is externalised to `application.properties`.  
 **Test file:** `JwtTokenServiceTest.java` (4 tests)
+
+---
+
+### `PasswordResetService.java` & `PasswordResetServiceImpl.java`
+
+**What it does:** Generates single-use 6-digit password reset codes (`SecureRandom`), stores their SHA-256 hash in `password_reset_tokens` with a 15-minute TTL, delegates delivery to `ResetCodeSender`, and verifies codes with constant-time `MessageDigest.isEqual` in `resetPassword(...)`.
+**Test file:** `PasswordResetServiceImplTest.java` (5 tests)
+
+---
+
+### `ResetCodeSender.java` — Interface (`LoggingResetCodeSender` / `SmtpResetCodeSender`)
+
+- **`SmtpResetCodeSender`:** Active when `spring.mail.host` (`MAIL_HOST`) is non-blank; sends a `SimpleMailMessage` via `JavaMailSender` from `app.mail.from` (`MAIL_FROM`). **Test file:** `SmtpResetCodeSenderTest.java` (1 test).
+- **`LoggingResetCodeSender`:** Fallback active when `spring.mail.host` is blank; logs the 6-digit code to the server console for local dev/tests.
 
 ---
 

@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import '../ui/features/dashboard/views/dashboard_screen.dart';
+import '../ui/features/auth/views/forgot_password_screen.dart';
 import '../ui/features/auth/views/login_screen.dart';
+import '../ui/features/auth/views/signup_screen.dart';
 import '../ui/features/shell/views/shell_screen.dart';
 import '../ui/features/vehicles/views/vehicle_form_screen.dart';
 import '../ui/features/vehicles/views/vehicle_list_screen.dart';
@@ -15,13 +17,15 @@ GoRouter createRouter(AppDependencies dependencies) {
     refreshListenable: authState,
     redirect: (context, state) {
       final loggedIn = authState.isAuthenticated;
-      final loggingIn = state.uri.path == '/login';
+      final path = state.uri.path;
+      const publicAuthPaths = {'/login', '/signup', '/forgot-password'};
+      final onPublicAuthPage = publicAuthPaths.contains(path);
 
-      if (!loggedIn && !loggingIn) {
+      if (!loggedIn && !onPublicAuthPage) {
         return '/login';
       }
 
-      if (loggedIn && (loggingIn || state.uri.path == '/')) {
+      if (loggedIn && (onPublicAuthPage || path == '/')) {
         return '/dashboard';
       }
 
@@ -32,6 +36,17 @@ GoRouter createRouter(AppDependencies dependencies) {
         path: '/login',
         builder: (context, state) =>
             LoginScreen(viewModel: dependencies.createLoginViewModel()),
+      ),
+      GoRoute(
+        path: '/signup',
+        builder: (context, state) =>
+            SignupScreen(viewModel: dependencies.createSignupViewModel()),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => ForgotPasswordScreen(
+          viewModel: dependencies.createForgotPasswordViewModel(),
+        ),
       ),
       ShellRoute(
         builder: (context, state, child) => ShellScreen(

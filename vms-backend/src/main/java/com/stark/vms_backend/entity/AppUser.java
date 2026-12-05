@@ -18,6 +18,9 @@ public class AppUser {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
+    @Column(unique = true, length = 100)
+    private String email;
+
     @Column(nullable = false, length = 100)
     private String passwordHash;
 
@@ -25,7 +28,12 @@ public class AppUser {
     }
 
     public AppUser(String username, String passwordHash) {
+        this(username, null, passwordHash);
+    }
+
+    public AppUser(String username, String email, String passwordHash) {
         this.username = username;
+        this.email = email;
         this.passwordHash = passwordHash;
     }
 
@@ -37,7 +45,15 @@ public class AppUser {
         return username;
     }
 
+    public String getEmail() {
+        return email;
+    }
+
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public void updatePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 }

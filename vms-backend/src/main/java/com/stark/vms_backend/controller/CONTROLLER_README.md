@@ -17,7 +17,7 @@ for the authorization route table.
 
 ```
 controller/
-├── AuthController.java      — POST /api/auth/login
+├── AuthController.java      — POST /api/auth/{login,signup,forgot-password,reset-password}
 ├── VehicleController.java   — Full CRUD on /api/vehicles/**  (JWT-protected)
 ├── HealthController.java    — GET  /api/health               (public)
 └── package-info.java        — Package declaration only
@@ -63,10 +63,36 @@ class XControllerTest { ... }
 
 | Item | Detail |
 |---|---|
-| Request body | `LoginRequest` (`record`) JSON — `username` (`@NotBlank`), `password` (`@NotBlank`) |
+| Request body | `LoginRequest` (`record`) JSON — `username` (`@NotBlank`, accepts username or email), `password` (`@NotBlank`) |
 | Validation | `@Valid` — returns `400` with `fieldErrors` map if blank fields |
 | Happy path | Returns `200 OK` with `LoginResponse` (`record(String token, String tokenType, long expiresIn)` — `expiresIn` in seconds) |
 | Failure path | `AuthService` throws `InvalidCredentialsException` → `GlobalExceptionHandler` returns `401` |
+
+#### `POST /api/auth/signup`
+
+| Item | Detail |
+|---|---|
+| Request body | `SignupRequest` (`record`) JSON — `username` (`@NotBlank`, 3–50), `email` (`@NotBlank`, `@Email`, ≤ 100), `password` (`@NotBlank`, 6–100) |
+| Validation | `@Valid` — returns `400` with `fieldErrors` map |
+| Happy path | Returns `201 Created` with `LoginResponse` |
+| Failure path | `DuplicateUsernameException` or `DuplicateEmailException` → `GlobalExceptionHandler` returns `409 Conflict` |
+
+#### `POST /api/auth/forgot-password`
+
+| Item | Detail |
+|---|---|
+| Request body | `ForgotPasswordRequest` (`record`) JSON — `email` (`@NotBlank`, `@Email`) |
+| Validation | `@Valid` — returns `400` with `fieldErrors` map |
+| Happy path | Returns `200 OK` (silent no-op if email is unknown) |
+
+#### `POST /api/auth/reset-password`
+
+| Item | Detail |
+|---|---|
+| Request body | `ResetPasswordRequest` (`record`) JSON — `email` (`@NotBlank`, `@Email`), `code` (`@NotBlank`), `newPassword` (`@NotBlank`, 6–100) |
+| Validation | `@Valid` — returns `400` with `fieldErrors` map |
+| Happy path | Returns `200 OK` |
+| Failure path | `InvalidResetTokenException` → `GlobalExceptionHandler` returns `400 Bad Request` |
 
 **Request JSON example:**
 ```json
@@ -87,18 +113,28 @@ class XControllerTest { ... }
 | Dependency | Interface |
 |---|---|
 | `AuthService` | Interface — implemented by `AuthServiceImpl` |
+| `PasswordResetService` | Interface — implemented by `PasswordResetServiceImpl` |
 
 ### SOLID notes
 - **SRP ✅** — sole responsibility: HTTP auth routing. No credential logic.
-- **DIP ✅** — depends on `AuthService` interface, not `AuthServiceImpl`.
+- **DIP ✅** — depends on `AuthService` and `PasswordResetService` interfaces.
 
 ### Test coverage
-`controller/AuthControllerTest.java` — 5 tests:
+`controller/AuthControllerTest.java` — 14 tests:
 1. Valid credentials → 200 with token
 2. Wrong credentials → 401 JSON
-3. Empty body → 400 with `fieldErrors`
+3. Empty login body → 400 with `fieldErrors`
 4. No token on `/api/vehicles` → 401 JSON
 5. Invalid token on `/api/vehicles` → 401 JSON
+6. Signup valid → 201 with token
+7. Signup invalid fields → 400 with `fieldErrors`
+8. Signup duplicate username → 409 JSON
+9. Signup duplicate email → 409 JSON
+10. Forgot password valid email → 200
+11. Forgot password invalid email → 400 with `fieldErrors`
+12. Reset password valid → 200
+13. Reset password invalid code → 400 JSON
+14. Reset password blank fields → 400 with `fieldErrors`
 
 > **Note:** `AuthControllerTest` loads both `AuthController` and `VehicleController`
 > (`@WebMvcTest({AuthController.class, VehicleController.class})`) because it also
@@ -239,6 +275,9 @@ Delegates to `HealthService.check()` and returns `ResponseEntity<Map<String, Str
 | Method | URL | Auth | Purpose |
 |---|---|---|---|
 | `POST` | `/api/auth/login` | ❌ | Authenticate and receive JWT |
+| `POST` | `/api/auth/signup` | ❌ | Register user and receive JWT |
+| `POST` | `/api/auth/forgot-password` | ❌ | Request 6-digit password reset code |
+| `POST` | `/api/auth/reset-password` | ❌ | Reset password with 6-digit code |
 | `GET` | `/api/health` | ❌ | Liveness/readiness probe |
 | `POST` | `/api/vehicles` | ✅ JWT | Create vehicle |
 | `GET` | `/api/vehicles` | ✅ JWT | List all vehicles |

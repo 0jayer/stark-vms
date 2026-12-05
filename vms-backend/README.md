@@ -50,7 +50,13 @@ No secrets should be committed to Git.
 | `JWT_SECRET` | Random value containing at least 32 characters |
 | `ADMIN_USERNAME` | Initial administrator username |
 | `ADMIN_PASSWORD` | Strong initial administrator password |
+| `ADMIN_EMAIL` | Optional initial administrator email (defaults to `admin@stark-vms.local`) |
 | `APP_CORS_ALLOWED_ORIGINS` | Comma-separated allowed origins, for example `http://localhost:*,http://127.0.0.1:*` |
+| `MAIL_HOST` | Optional SMTP host (e.g. `smtp.example.com`); if unset, reset codes log to the console |
+| `MAIL_PORT` | Optional SMTP port (defaults to `587`) |
+| `MAIL_USERNAME` | Optional SMTP username |
+| `MAIL_PASSWORD` | Optional SMTP password or provider key |
+| `MAIL_FROM` | Optional sender email address (defaults to `no-reply@stark-vms.local`) |
 
 The database URL must start with `jdbc:postgresql://`.
 Do not store database credentials or authentication secrets in `application.properties`,
@@ -256,7 +262,13 @@ Configure these values in **Environment**:
 | `JWT_SECRET` | Random secret with at least 32 characters |
 | `ADMIN_USERNAME` | Initial administrator username |
 | `ADMIN_PASSWORD` | Strong initial administrator password |
+| `ADMIN_EMAIL` | Optional initial administrator email |
 | `APP_CORS_ALLOWED_ORIGINS` | Exact deployed Netlify origin |
+| `MAIL_HOST` | Optional SMTP host for password reset emails |
+| `MAIL_PORT` | Optional SMTP port (defaults to `587`) |
+| `MAIL_USERNAME` | Optional SMTP username |
+| `MAIL_PASSWORD` | Optional SMTP password / key |
+| `MAIL_FROM` | Optional verified sender email address |
 
 Example CORS value:
 
@@ -332,6 +344,9 @@ Main routes:
 | Method | Path | Authentication |
 | --- | --- | --- |
 | `POST` | `/api/auth/login` | Public |
+| `POST` | `/api/auth/signup` | Public |
+| `POST` | `/api/auth/forgot-password` | Public |
+| `POST` | `/api/auth/reset-password` | Public |
 | `GET` | `/api/health` | Public |
 | `GET` | `/api/vehicles` | Bearer token |
 | `POST` | `/api/vehicles` | Bearer token |

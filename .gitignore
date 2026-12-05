@@ -11,6 +11,8 @@
 # =========================
 .agents/
 skills_config.json
+handoff.md
+start-dev.ps1
 
 # =========================
 # Java / Maven / Spring Boot

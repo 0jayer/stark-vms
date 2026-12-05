@@ -19,6 +19,23 @@ class _FakeAuthService implements AuthService {
   }
 
   @override
+  Future<void> signup({
+    required String username,
+    required String email,
+    required String password,
+  }) async {}
+
+  @override
+  Future<void> forgotPassword(String email) async {}
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {}
+
+  @override
   Future<void> logout() async {}
 }
 

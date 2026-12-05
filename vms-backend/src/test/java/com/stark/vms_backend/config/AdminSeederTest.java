@@ -33,7 +33,7 @@ class AdminSeederTest {
 
     @BeforeEach
     void setUp() {
-        adminSeeder = new AdminSeeder(users, passwordEncoder, "admin", "secret123");
+        adminSeeder = new AdminSeeder(users, passwordEncoder, "admin", "secret123", "admin@stark-vms.local");
     }
 
     @Test
@@ -46,6 +46,7 @@ class AdminSeederTest {
         ArgumentCaptor<AppUser> captor = ArgumentCaptor.forClass(AppUser.class);
         verify(users).save(captor.capture());
         assertEquals("admin", captor.getValue().getUsername());
+        assertEquals("admin@stark-vms.local", captor.getValue().getEmail());
         assertEquals("encoded-secret", captor.getValue().getPasswordHash());
     }
 

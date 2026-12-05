@@ -180,7 +180,13 @@ Configure these Render environment variables:
 | `JWT_SECRET` | Random secret containing at least 32 characters |
 | `ADMIN_USERNAME` | Initial administrator username |
 | `ADMIN_PASSWORD` | Strong initial administrator password |
+| `ADMIN_EMAIL` | Optional initial administrator email |
 | `APP_CORS_ALLOWED_ORIGINS` | Exact Netlify origin |
+| `MAIL_HOST` | Optional SMTP host for password reset emails |
+| `MAIL_PORT` | Optional SMTP port (defaults to `587`) |
+| `MAIL_USERNAME` | Optional SMTP username |
+| `MAIL_PASSWORD` | Optional SMTP password / key |
+| `MAIL_FROM` | Optional verified sender email address |
 
 Set `APP_CORS_ALLOWED_ORIGINS` to:
 

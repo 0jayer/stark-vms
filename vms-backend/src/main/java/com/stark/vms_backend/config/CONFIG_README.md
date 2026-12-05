@@ -183,6 +183,9 @@ authorization rules**. All crypto and error-response concerns are delegated to
 | Route | Auth required | Notes |
 |---|---|---|
 | `POST /api/auth/login` | ❌ Public | Login endpoint |
+| `POST /api/auth/signup` | ❌ Public | Sign-up endpoint |
+| `POST /api/auth/forgot-password` | ❌ Public | Request 6-digit reset code |
+| `POST /api/auth/reset-password` | ❌ Public | Reset password with 6-digit code |
 | `GET /api/health` | ❌ Public | Health check |
 | `OPTIONS /**` | ❌ Public | CORS preflight |
 | `/api/vehicles/**` | ✅ JWT Bearer | All vehicle CRUD |

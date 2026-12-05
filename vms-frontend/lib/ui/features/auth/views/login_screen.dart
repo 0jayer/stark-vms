@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
 import '../../../../app/theme.dart';
 import '../view_models/login_view_model.dart';
 
@@ -132,13 +134,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: _usernameController,
                             enabled: !isSubmitting,
                             decoration: const InputDecoration(
-                              labelText: 'Username',
-                              hintText: 'admin',
+                              labelText: 'Username or Email',
+                              hintText: 'admin or you@company.com',
                               prefixIcon: Icon(Icons.person_outline, size: 20),
                             ),
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
-                                return 'Please enter your username';
+                                return 'Please enter your username or email';
                               }
                               return null;
                             },
@@ -176,7 +178,17 @@ class _LoginScreenState extends State<LoginScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 28),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => context.go('/forgot-password'),
+                              child: const Text('Forgot password?'),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
 
                           FilledButton(
                             onPressed: isSubmitting ? null : _handleLogin,
@@ -190,6 +202,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   )
                                 : const Text('Sign In to Dashboard'),
+                          ),
+                          const SizedBox(height: 16),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const Text(
+                                "Don't have an account?",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: isSubmitting
+                                    ? null
+                                    : () => context.go('/signup'),
+                                child: const Text('Sign Up'),
+                              ),
+                            ],
                           ),
                         ],
                       ),
